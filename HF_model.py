@@ -14,7 +14,7 @@ for freq_key in capa.keys():
         C = C  * 1e-12
         # C = multiply_non_diagonal(C, 1.4) 
         L = induc[freq_key]
-        L = L*1e-9*1.5
+        L = L*1e-9  # nH -> H, no correction factor
         R = resis[freq_key]
         R = R
         # R = np.diag(np.diag(R))

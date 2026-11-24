@@ -30,164 +30,214 @@
   a { color: #2255aa; text-decoration: none; }
   .caveat { background: #fff8e6; border-left: 4px solid #e0a800; padding: 0.6em 1em; margin: 1em 0; }
 </style>
+<style>
+  table { border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+  th, td { border: 1px solid #bbb; padding: 0.35em 0.6em; text-align: left; vertical-align: top; }
+  th { background: #f2f2f2; }
+  .math { overflow-x: auto; overflow-y: hidden; }
+  ul { padding-left: 1.4em; }
+</style>
 </head>
 <body>
-
 <h1>Finite Element Formulations Used in This Project</h1>
-<p class="intro">This document collects the strong-form PDEs, the weak/finite-element forms actually implemented
-(<code>simulation_ngsolve.py</code>, <code>simulation_ngsolve_litz.py</code>), and the Litz-wire and core
-homogenization formulas used to turn a stranded/laminated winding into a solvable bulk material.</p>
-
+<p>This document collects the formulations behind the transformer model: the 3D NGSolve finite-element solves (<code>simulation_ngsolve*.py</code>), the 2D FEMM solves (<code>femm/</code>), and how their matrices and losses enter the high-frequency circuit model (<code>SWF.py</code>, <code>HF_model_ui.py</code>). For each it gives the strong form, the weak or circuit form actually implemented, and the homogenization formulas that turn a stranded winding or a laminated core into a solvable material.</p>
+<p>Conventions: phasors $e^{+j\omega t}$, $\omega = 2\pi f$. A lossy permeability is written $\mu = \mu' - j\mu''$ with $\mu'' \ge 0$. Matrices are turn-level: one row/column per ring, primary rings first ($N_1$), then secondary ($N_2$), $N = N_1 + N_2$. Files store capacitance in pF and inductance in nH; they are used as computed, without any correction factor.</p>
 <hr>
-
-<section>
+<h2>Part A — 3D finite elements (NGSolve)</h2>
 <h2>1. Electrostatics — Capacitance (<code>run_capacitance</code>)</h2>
-
-<p><b>Strong form</b> (Laplace/Poisson equation for the electric scalar potential &phi;, no free charge):</p>
-$$\nabla\cdot(\varepsilon \nabla \varphi) = 0 \quad \text{in } \Omega$$
-<p>with Dirichlet conditions <code>&phi; = 1</code> on the driven conductor's surface, <code>&phi; = 0</code> on all
-other conductor surfaces (each conductor solved as its own driven case to build the full capacitance matrix), and
-$\varepsilon = \varepsilon_0 \varepsilon_r$ piecewise-constant per material (from <code>config.py</code>'s
-<code>MATERIALS[...]["ngsolve"]["eps_r"]</code>).</p>
-
-<p><b>Weak form</b> (H&sup1; Galerkin, code: <code>simulation_ngsolve.py:309</code>):</p>
-$$\int_\Omega \varepsilon\, \nabla u \cdot \nabla v \, dV = 0 \qquad \forall v \in H^1_0(\Omega)$$
-<p>Capacitance is extracted from the stored electrostatic energy of the solved field, then reduced (Core folded
-into the diagonal) to match Q3D's reported convention.</p>
-</section>
-
+<p><strong>Strong form</strong> (Laplace equation for the electric scalar potential φ, no free charge):</p>
+<div class="math">$$
+\nabla\cdot(\varepsilon \nabla \varphi) = 0 \quad \text{in } \Omega
+$$</div>
+<p>with Dirichlet conditions <code>φ = 1</code> on the driven conductor's surface, <code>φ = 0</code> on all other conductor surfaces (each conductor solved as its own driven case to build the full capacitance matrix), and $\varepsilon = \varepsilon_0 \varepsilon_r$ piecewise-constant per material (from <code>config.py</code>'s <code>MATERIALS[...]["ngsolve"]["eps_r"]</code>).</p>
+<p><strong>Weak form</strong> (H¹ Galerkin):</p>
+<div class="math">$$
+\int_\Omega \varepsilon\, \nabla u \cdot \nabla v \, dV = 0 \qquad \forall v \in H^1_0(\Omega)
+$$</div>
+<p>Capacitance is extracted from the stored electrostatic energy of the solved field, then reduced (Core folded into the diagonal) to match Q3D's reported convention. The stored matrix is in <strong>branch form</strong>: off-diagonal $C_{ij} \ge 0$ is the capacitance between rings $i$ and $j$, the diagonal is each ring's capacitance to ground/core.</p>
 <hr>
-
-<section>
 <h2>2. DC Conduction — DC Resistance (<code>run_dc_resistance</code>)</h2>
-
-<p><b>Strong form</b> (steady-state current conservation, no volumetric source):</p>
-$$\nabla\cdot(\sigma \nabla \varphi) = 0 \quad \text{in } \Omega_\text{ring}$$
-<p>solved <b>per ring independently</b> (each ring's own solid, not the full assembly), with Dirichlet
-<code>&phi;=1</code> on the <code>_hi</code> terminal face, <code>&phi;=0</code> on the <code>_gnd</code> terminal
-face.</p>
-
-<p><b>Weak form</b> (<code>simulation_ngsolve.py:408</code>):</p>
-$$\int_{\Omega_\text{ring}} \sigma_\text{eff}\, \nabla u \cdot \nabla v \, dV = 0$$
-
+<p><strong>Strong form</strong> (steady-state current conservation, no volumetric source):</p>
+<div class="math">$$
+\nabla\cdot(\sigma \nabla \varphi) = 0 \quad \text{in } \Omega_\text{ring}
+$$</div>
+<p>solved <strong>per ring independently</strong> (each ring's own solid, not the full assembly), with Dirichlet <code>φ=1</code> on the <code>_hi</code> terminal face, <code>φ=0</code> on the <code>_gnd</code> terminal face. The STEP geometry is loaded once and reused for every ring.</p>
+<p><strong>Weak form</strong>:</p>
+<div class="math">$$
+\int_{\Omega_\text{ring}} \sigma_\text{eff}\, \nabla u \cdot \nabla v \, dV = 0
+$$</div>
 <p>Resistance from the dissipated power identity:</p>
-$$R = \frac{V^2}{P}, \qquad P = \int_{\Omega_\text{ring}} \sigma_\text{eff}\, |\nabla \varphi|^2 \, dV, \quad V = 1\text{ V}$$
-
-<p>$\sigma_\text{eff}$ is either the bulk copper conductivity $\sigma_\text{Cu}$ (solid-conductor assumption,
-validated against Q3D to &lt;0.2%), or $\sigma_\text{Cu} \cdot \text{fill\_factor}$ when
-<code>config.DC_RESISTANCE_LITZ_AWARE = True</code> — see §4.</p>
-</section>
-
+<div class="math">$$
+R = \frac{V^2}{P}, \qquad P = \int_{\Omega_\text{ring}} \sigma_\text{eff}\, |\nabla \varphi|^2 \, dV, \quad V = 1\text{ V}
+$$</div>
+<p>$\sigma_\text{eff}$ is either the bulk copper conductivity $\sigma_\text{Cu}$ (solid-conductor assumption, validated against Q3D to &lt;0.2%), or $\sigma_\text{Cu} \cdot k_\text{fill}$ (the litz <code>fill_factor</code>) when <code>config.DC_RESISTANCE_LITZ_AWARE = True</code> — see §4.</p>
 <hr>
-
-<section>
 <h2>3. DC Magnetostatics — Self/Mutual Inductance (<code>run_inductance</code>)</h2>
-
-<p><b>Strong form</b> (Ampère's law, magnetoquasistatic, in terms of the magnetic vector potential
-<b>A</b>, $\mathbf B = \nabla\times\mathbf A$):</p>
-$$\nabla\times\!\big(\nu \,\nabla\times \mathbf A\big) = \mathbf J \quad \text{in } \Omega, \qquad \mathbf A = 0 \text{ on } \partial\Omega_\text{outer}$$
-<p>with $\nu = 1/(\mu_0\mu_r)$ piecewise-constant (Core: $\mu_r\approx 30000$; windings, entrefer, air: $\mu_r=1$),
-and $\mathbf J$ the ring's own current density (built by a separate closed-loop, EMF-driven DC-conduction "battery"
-sub-solve, normalized to exactly 1 A — see <code>_solve_ring_current</code>).</p>
-
-<p><b>Weak form</b>, H(curl) Galerkin, with a small Tikhonov-style regularization to remove the curl-curl operator's
-null space (gradient fields) (<code>simulation_ngsolve.py:645</code>):</p>
-$$\int_\Omega \nu\, (\nabla\times \mathbf u)\cdot(\nabla\times \mathbf v)\, dV \;+\; \text{reg}\!\int_\Omega \mathbf u\cdot \mathbf v\, dV \;=\; \int_\Omega \mathbf J \cdot \mathbf v\, dV$$
-
-<p>Self/mutual inductance from the standard energy identity, for unit-normalized currents:</p>
-$$L_{ij} = \int_\Omega \mathbf A_i \cdot \mathbf J_j \, dV$$
-
-<p>(This is mathematically the discrete form of $L_{ij} = \Psi_i/I_j$, and was cross-validated this session
-against an independent flux calculation, $L = \Phi/I$ through a cut plane, to ~1%.)</p>
-</section>
-
+<p><strong>Strong form</strong> (Ampère's law, magnetoquasistatic, in terms of the magnetic vector potential <strong>A</strong>, $\mathbf B = \nabla\times\mathbf A$):</p>
+<div class="math">$$
+\nabla\times\!\big(\nu \,\nabla\times \mathbf A\big) = \mathbf J \quad \text{in } \Omega, \qquad \mathbf A = 0 \text{ on } \partial\Omega_\text{outer}
+$$</div>
+<p>with $\nu = 1/(\mu_0\mu_r)$ piecewise-constant (Core: $\mu_r\approx 30000$; windings, air gap, air: $\mu_r=1$), and $\mathbf J$ the ring's own current density (built by a separate closed-loop, EMF-driven DC-conduction "battery" sub-solve, normalized to exactly 1 A — see <code>_solve_ring_current</code>).</p>
+<p><strong>Weak form</strong>, H(curl) Galerkin, with a small Tikhonov-style regularization to remove the curl-curl operator's null space (gradient fields):</p>
+<div class="math">$$
+\int_\Omega \nu\, (\nabla\times \mathbf u)\cdot(\nabla\times \mathbf v)\, dV \;+\; \text{reg}\!\int_\Omega \mathbf u\cdot \mathbf v\, dV \;=\; \int_\Omega \mathbf J \cdot \mathbf v\, dV
+$$</div>
+<p>Self/mutual inductance from the energy identity, for unit-normalized currents:</p>
+<div class="math">$$
+L_{ij} = \int_\Omega \mathbf A_i \cdot \mathbf J_j \, dV
+$$</div>
+<p>(the discrete form of $L_{ij} = \Psi_i/I_j$, cross-validated against an independent flux calculation $L = \Phi/I$ through a cut plane, to ~1%).</p>
+<p><strong>Stacking factor</strong>: the core's share of the energy is weighted by the lamination stacking factor (<code>MATERIALS["Core"]["ac"]["fill_factor"]</code>). The air gap (<code>entrefer</code>) is <strong>not</strong> weighted — it is air, not lamination; weighting it under-estimated $L$ by ~25% (the gap stores ~90% of the magnetizing energy).</p>
 <hr>
-
-<section>
-<h2>4. Frequency-Domain (Litz) Sweep — AC Inductance &amp; Resistance
-(<code>simulation_ngsolve_litz.run_litz_sweep</code>)</h2>
-
-<p><b>Strong form</b> — same Ampère's-law PDE as §3, but $\nu$ is now <b>complex</b> and
-<b>frequency-dependent</b> in the winding and core regions, while $\mathbf J$ stays the same real,
-frequency-independent 1 A current distribution (valid because Litz wire is designed to keep each strand's own
-current uniform well past the frequencies of interest):</p>
-$$\nabla\times\!\big(\nu(\omega) \,\nabla\times \mathbf A(\omega)\big) = \mathbf J \quad \text{in } \Omega$$
-$$\nu(\omega) = \frac{1}{\mu_0\,\mu_\text{complex}(\omega)}$$
-
-<p><b>Weak form</b> — identical structure to §3 but over a <b>complex</b> H(curl) space:</p>
-$$\int_\Omega \nu(\omega)\, (\nabla\times \mathbf u)\cdot(\nabla\times \mathbf v)\, dV \;+\; \text{reg}\!\int_\Omega \mathbf u\cdot \mathbf v\, dV \;=\; \int_\Omega \mathbf J \cdot \mathbf v\, dV, \qquad \mathbf u,\mathbf v \in H(\mathrm{curl};\mathbb C)$$
-
-<p><b>Extraction</b>, for unit currents:</p>
-$$L_\text{complex}(\omega) = \int_\Omega \mathbf A(\omega)\cdot \mathbf J \, dV = L'(\omega) - jL''(\omega)$$
-$$L(\omega) = \operatorname{Re}\big(L_\text{complex}\big), \qquad R_\text{ac,added}(\omega) = -\,\omega\,\operatorname{Im}\big(L_\text{complex}\big)$$
-
-<p>(The minus sign was fixed <b>empirically</b> this session — the naive <code>+&omega;&middot;Im(L_complex)</code>
-gave a negative, unphysical added resistance at 1&nbsp;MHz; the sign above was confirmed to give
-<code>Rac &ge; 0</code> at every tested frequency.)</p>
-
+<h2>4. Frequency-Domain (Litz) Sweep — AC Inductance &amp; Resistance (<code>simulation_ngsolve_litz.run_litz_sweep</code>)</h2>
+<p><strong>Strong form</strong> — same Ampère's-law PDE as §3, but $\nu$ is now <strong>complex</strong> and <strong>frequency-dependent</strong> in the winding and core regions, while $\mathbf J$ stays the same real 1 A current distribution (valid because Litz wire keeps each strand's own current uniform well past the frequencies of interest):</p>
+<div class="math">$$
+\nabla\times\!\big(\nu(\omega) \,\nabla\times \mathbf A(\omega)\big) = \mathbf J, \qquad
+\nu(\omega) = \frac{1}{\mu_0\,\mu_\text{complex}(\omega)}
+$$</div>
+<p><strong>Weak form</strong> — identical structure to §3 over a <strong>complex</strong> H(curl) space $\mathbf u,\mathbf v \in H(\mathrm{curl};\mathbb C)$.</p>
+<p><strong>Extraction</strong>, for unit currents:</p>
+<div class="math">$$
+L_\text{complex}(\omega) = \int_\Omega \mathbf A(\omega)\cdot \mathbf J \, dV, \qquad
+L(\omega) = \operatorname{Re} L_\text{complex}, \qquad R_\text{ac,added}(\omega) = -\,\omega\,\operatorname{Im} L_\text{complex}
+$$</div>
+<p>(The minus sign was fixed empirically: it is the sign that gives $R_\text{ac} \ge 0$ at every tested frequency with the code's own complex-permeability sign convention.)</p>
 <h3>4.1 Litz-wire winding model — complex permeability (Bessel formula)</h3>
-
-<p>Each winding (<code>ringp</code>/<code>rings</code>) is a bundle of many thin, individually-insulated round
-strands. Rather than meshing every strand, the bundle is homogenized into one bulk region whose complex
-permeability reproduces each strand's own 1-D radial skin effect exactly (classical result, time convention
-$e^{+j\omega t}$):</p>
-$$k = \frac{1-j}{\delta}, \qquad \delta = \sqrt{\frac{2}{\omega\,\mu_0\,\mu_r\,\sigma}} \quad\text{(skin depth)}$$
-$$\mu_\text{complex}(\omega) = \mu_r \cdot \frac{2}{ka}\cdot\frac{J_1(ka)}{J_0(ka)}$$
-
-<p>where $a$ = strand radius (<code>strand_diameter_m / 2</code>), $\sigma$ = copper conductivity, and
-$J_0, J_1$ are Bessel functions of the first kind. Implemented in <code>complex_mu_litz()</code>. As
-$\omega\to 0$, $\mu_\text{complex}\to\mu_r$ (real, lossless) — verified by <code>_selftest_complex_mu()</code>.</p>
-
-<p><b>Scope/limitation</b>: this captures each strand's own skin effect only. It does <b>not</b> model
-strand-to-strand <i>proximity</i> effect (the extra loss a strand picks up from its neighbors' field) — a real,
-documented gap, confirmed this session by comparing against FEMM's reference values
-(<code>femm/R_Ratio.mat</code>), which diverge increasingly from this model at higher frequency.</p>
-
+<p>Each winding is a bundle of thin insulated round strands, homogenized into one bulk region whose complex permeability reproduces each strand's own radial skin effect:</p>
+<div class="math">$$
+k = \frac{1-j}{\delta}, \qquad \delta = \sqrt{\frac{2}{\omega\,\mu_0\,\mu_r\,\sigma}}, \qquad
+\boxed{\;\mu_\text{complex}(\omega) = \mu_r \cdot \frac{2}{ka}\cdot\frac{J_1(ka)}{J_0(ka)}\;}
+$$</div>
+<p>with $a$ the strand radius. Implemented in <code>complex_mu_litz()</code>.</p>
+<p><strong>Limitation</strong>: strand skin effect only — no strand-to-strand <em>proximity</em> effect. Proximity loss is taken from FEMM (§8) or from the Fr/Gr formula (§10.3) instead.</p>
 <h3>4.2 Core model — complex permeability (lamination formula)</h3>
-
-<p>The core is a single solid (or laminated) ferrite block, not a stranded bundle, so it gets a <b>different</b>
-closed form — the classical 1-D skin effect solution for a <b>slab</b> of thickness $d$, instead of a round
-wire:</p>
-$$\mu_\text{complex}(\omega) = \mu_r \cdot \frac{\tanh(kd/2)}{kd/2}, \qquad k = \frac{1-j}{\delta}$$
-
-<p>Implemented in <code>complex_mu_lamination()</code>, using <code>config.py</code>'s
-<code>MATERIALS["Core"]["ac"]</code> (<code>sigma_ac</code>, <code>lamination_thickness_m</code>,
-<code>mu_r</code>).</p>
-
-<p><b>Stacking (fill) factor correction</b>: a real lamination stack is only partially magnetic material (the
-rest is inter-lamination insulation). The stacking factor $f$
-(<code>MATERIALS["Core"]["ac"]["fill_factor"]</code>) dilutes the raw formula:</p>
-$$\mu_\text{eff}(\omega) = 1 + f\,\big(\mu_\text{complex}(\omega) - 1\big)$$
-
-<p>Implemented in <code>core_mu_effective()</code> — this is the function actually used in the sweep, not the
-raw <code>complex_mu_lamination()</code> output.</p>
-
-<div class="caveat"><b>Important caveat found this session</b>: because most of a gapped transformer's total
-inductance is stored in the core, even the core's <i>small</i> loss tangent
-($\operatorname{Im}(\mu)/\operatorname{Re}(\mu)$) can dominate the total <code>Rac</code>, more than the
-windings' own Litz skin effect does. The core's <code>sigma_ac</code>/<code>lamination_thickness_m</code>/<code>fill_factor</code>
-are currently <b>placeholder values</b> — the computed AC/DC ratios are more sensitive to these unvalidated core
-parameters right now than to the actual wire spec.</div>
-</section>
-
+<div class="math">$$
+\boxed{\;\mu_\text{complex}(\omega) = \mu_r \cdot \frac{\tanh(kd/2)}{kd/2}\;}, \qquad
+\boxed{\;\mu_\text{eff}(\omega) = 1 + f\,\big(\mu_\text{complex}(\omega) - 1\big)\;}
+$$</div>
+<p>$d$ = lamination thickness, $f$ = stacking factor (<code>core_mu_effective()</code>). The NGSolve code writes $k = (1-j)/\delta$; §10.4 writes the same physics with $k=(1+j)/\delta$ so that $\operatorname{Im}\mu&lt;0$ is a loss under $e^{+j\omega t}$. The magnitudes are identical.</p>
+<p>Because most of a gapped transformer's inductance is magnetizing, even the core's small loss tangent can dominate the total $R_\text{ac}$ seen this way. The core parameters (<code>sigma_ac</code>, <code>lamination_thickness_m</code>, <code>fill_factor</code>) set that loss directly.</p>
 <hr>
-
-<section>
 <h2>5. AC/DC Ratio Sweep (<code>simulation_ngsolve_litz_ratio.run_ratio_sweep</code>)</h2>
-
-<p>Not a new PDE — reuses §4's formulation on a small, dynamically-chosen representative sample (3 turns near
-the middle of each winding, solved <b>in isolation</b> per winding, not combined, to avoid mutual-coupling
-contamination between primary and secondary). For each winding:</p>
-$$\text{ratio}_L(\omega) = \frac{L_\text{series}(\omega)}{L_\text{series}(0)}, \qquad
-\text{ratio}_R(\omega) = \frac{R_\text{dc} + R_\text{ac,added}(\omega)}{R_\text{dc}}$$
-
-<p>where $L_\text{series}$ is the full sum of the 3×3 self+mutual submatrix (turns in series), and $R_\text{dc}$
-comes from the Ohmic identity $R = \int J^2/\sigma_\text{eff}\, dV$ applied to the same normalized current field
-already built for the AC solve. These scalar ratios are then broadcast onto every turn of that winding (diagonal
-matrix per frequency, same convention as <code>femm/R_Ratio.mat</code> / <code>L_Ratio.mat</code>) and used to
-scale the full DC reference matrices (<code>DCR.mat</code>, <code>induc.mat</code>) into AC-corrected ones —
-avoiding a full 60-turn resolve at every frequency.</p>
-</section>
-
+<p>Not a new PDE — reuses §4 on a small representative sample of turns near the middle of each winding, solved <strong>together</strong> with <strong>reversed, ampere-turn-balanced</strong> currents ($I_s = -I_p\,n_p/n_s$ over the activated turns: the short-circuit/load condition). Per winding:</p>
+<div class="math">$$
+\text{ratio}_L(\omega) = \left|\frac{\operatorname{Re} L_\text{series}(\omega)}{L_\text{series}(0)}\right|, \qquad
+\text{ratio}_R(\omega) = \left|\frac{R_\text{dc} + R_\text{ac,added}(\omega)}{R_\text{dc}}\right|
+$$</div>
+<p>$L_\text{series}$ is the sum of the sample's self+mutual submatrix. The absolute value is kept because, under reversed loading, the extracted apparent impedance $j\omega(L_{11} + M I_2/I_1)$ can turn negative at high frequency when the core is lossy. The scalar ratios are broadcast onto every turn of the winding (diagonal per frequency) as <code>R_ratio_ngsolve.mat</code> / <code>L_ratio_ngsolve.mat</code>.</p>
+<hr>
+<h2>Part B — 2D finite elements (FEMM)</h2>
+<h2>6. Common 2D model</h2>
+<p>All FEMM scripts cut the same 3D STEP model on the constant-$z$ plane the 2D views use (<code>cut_plane_z()</code>), and solve a <strong>planar</strong> problem extruded over the core depth <code>config.col_depth</code>. Values are per that depth: they are not a 3D integral over the real turn path, so FEMM results are used as <strong>ratios</strong> (§8–9) or compared in shape, not absolute scale, with the 3D matrices.</p>
+<p><strong>Magnetics</strong> (out-of-plane vector potential $A_z$):</p>
+<div class="math">$$
+\text{DC: } -\nabla\cdot\big(\nu\,\nabla A_z\big) = J_z, \qquad
+\text{AC: } -\nabla\cdot\big(\nu(\omega)\,\nabla A_z\big) + j\omega\sigma A_z = J_{z,\text{src}}
+$$</div>
+<p>with an asymptotic open boundary (<code>mi_makeABC</code>). A ring is a closed loop, so the cut shows <strong>two faces carrying opposite currents</strong>: each ring's left face gets turns $=+1$, its right face $-1$, both in that ring's circuit.</p>
+<p><strong>Materials</strong>:</p>
+<ul><li>Windings: FEMM's Litz-wire material (LamType 5) — FEMM's own homogenization of strand <strong>skin and proximity</strong> effect from strand diameter, strand count, fill factor and conductivity (<code>MATERIALS[...]["litz"]</code>). The strand count must fit the conductor ($n\pi d^2/4 \le$ conductor area); otherwise the proximity loss is inflated roughly as $n^2$.</li><li>Core: FEMM <strong>laminated in-plane</strong> material (LamType 0, $\text{Lam}_d&gt;0$) with $\mu_r$, lamination thickness and stacking factor. The laminations stack along $z$, i.e. in the cut plane — the case FEMM homogenizes itself (the edge-on types LamType 1/2 do not match this orientation and crash the solver). Its conductivity is <strong>0 (lossless core) by default</strong>; <code>--core-losses</code> sets it to <code>sigma_ac</code>.</li></ul>
+<p><strong>Circuit extraction</strong>. For a series circuit carrying $I$, FEMM reports its voltage $V$ and flux linkage $\lambda$. The split used throughout is</p>
+<div class="math">$$
+L = \frac{\lambda}{I}\ \ (\text{complex}), \qquad R = \frac{\operatorname{Re}\big(V - j\omega\lambda\big)}{I}, \qquad \text{so} \quad \frac{V}{I} = R + j\omega L
+$$</div>
+<p>$R$ is the conductor's own resistive drop; losses that FEMM computes through a complex permeability — litz proximity, and the core when lossy — appear as $\operatorname{Im} L$ ($j\omega(L'-jL'') = \omega L'' + j\omega L'$), attached to the flux that causes them.</p>
+<h2>7. Electrostatics (<code>femm/sim_electrostatic.py</code>)</h2>
+<div class="math">$$
+\nabla\cdot(\varepsilon\,\nabla V) = 0
+$$</div>
+<p>with the insulators (layer, primary–secondary) and the air gap as their own regions. Conductors are held either at one potential per winding (core at 0 V), or each ring at its own instantaneous voltage taken from an HF time-domain export (<code>hf_voltages.json</code>, <code>--from-hf</code>), giving the real field distribution at that instant.</p>
+<p>Self/mutual inductance (<code>femm/sim_inductance.py</code>) uses the same model at DC with one circuit per ring: ring $j$ alone at 1 A gives column $j$, $L_{ij} = \lambda_i / I_j$, symmetrized.</p>
+<h2>8. Litz AC/DC ratio per winding (<code>femm/sim_litz_ratio.py</code>)</h2>
+<p>Whole-winding aggregate values (all turns of a winding in one series circuit), broadcast over that winding's rows. A DC solve gives the reference. Two injections:</p>
+<p><strong>Combined injection (default — load condition).</strong> One solve per frequency with the secondary reversed and ampere-turn balanced, $I_s = -I_p N_1/N_2$, so the windings see the <strong>leakage</strong> field they see in operation. With a lossless core:</p>
+<div class="math">$$
+\text{ratio}_R(\omega) = \frac{\operatorname{Re}\big(V(\omega)/I\big)}{R_\text{dc}}
+$$</div>
+<p>per winding — the litz skin and proximity loss as a <strong>series</strong> resistance ($\propto I^2$). Only <code>R_ratio_femm.mat</code> is written. (With a lossless core the reflected term $j\omega M I_2/I_1$ is purely reactive, so $\operatorname{Re}(V/I)$ contains only winding loss; the negative values once seen with this injection came from a lossy core.)</p>
+<p><strong>Separate injection.</strong> Each winding driven alone (1 A, the other 0 A), two solves per frequency. With the §6 split, per winding: $\text{ratio}_R = R(\omega)/R(0)$ (real) and the complex $\text{ratio}_L = L(\omega)/L(0)$; the primary–secondary blocks use the <strong>directly extracted mutual</strong>, $M = \lambda_\text{idle}/I_\text{driven}$ averaged over both solves (reciprocity). Both files are written. With this split $R$ stays near its DC value and the AC losses are in $\operatorname{Im} L$ — so the R_ratio file of this mode is <strong>not</strong> a litz-loss ratio on its own, and the HF model, which has no inductance ratio, should use the combined injection's R_ratio instead.</p>
+<h2>9. Per-ring R and complex L ratios (<code>femm/sim_rl_complex.py</code>)</h2>
+<p>One circuit per ring; at DC and at every frequency each ring $j$ is driven alone at 1 A and every ring's $V_i$, $\lambda_i$ are read, giving full matrices with the §6 split:</p>
+<div class="math">$$
+L_{ij}(\omega) = \lambda_i, \qquad R_{ij}(\omega) = \operatorname{Re}\big(V_i - j\omega\lambda_i\big)
+$$</div>
+<p>stored as ratios to the DC solve, in the R_ratio/L_ratio layout (<code>f_&lt;n&gt;kHz</code> keys, including <code>f_0kHz</code> = identity):</p>
+<div class="math">$$
+R_\text{ratio}(\omega) = \operatorname{diag}\!\left(\frac{R_{ii}(\omega)}{R_{ii}(0)}\right), \qquad
+L_{\text{ratio},\,ij}(\omega) = \frac{L_{ij}(\omega)}{L_{ij}(0)}\ \ (\text{complex, full})
+$$</div>
+<p>Each ring gets its own ratio. Cost: $(F+1)\,N$ solves. The HF model does not read L_ratio files (§10.2); with this split the per-ring R_ratio stays near 1 and the litz/core losses are in the L_ratio file, so these files are a reference, not an input of the HF model.</p>
+<hr>
+<h2>Part C — High-frequency circuit model (<code>SWF.py</code>)</h2>
+<h2>10. Turn-level ladder network</h2>
+<h3>10.1 Network equations</h3>
+<p>Unknowns: node voltages $\mathbf v$ ($N-2$; one reference node per winding removed) and branch (turn) currents $\mathbf i$ ($N$). Terminal excitation $\mathbf v_G$ (4 entries: two terminals per winding). With the topology matrices $\mathbf K$ (branches ↔ nodes), $\mathbf H$ (branches ↔ terminals) and the node/terminal capacitance blocks $\mathbf C_K$, $\mathbf C_H$ built from the branch-form capacitance matrix:</p>
+<div class="math">$$
+\begin{bmatrix} \mathbf K &amp; \mathbf Z(\omega) \\ j\omega\mathbf C_K + \mathbf G_K &amp; -\mathbf K^{\mathsf T} \end{bmatrix}
+\begin{bmatrix} \mathbf v \\ \mathbf i \end{bmatrix}
+=
+\begin{bmatrix} \mathbf H \\ j\omega\mathbf C_H + \mathbf G_H \end{bmatrix} \mathbf v_G
+$$</div>
+<p>solved per harmonic (<code>solve_system_spectrum</code>); time waveforms are rebuilt by summing the harmonics.</p>
+<p><strong>Loaded terminals</strong> (<code>solve_loaded</code>): when two terminals carry a load $\mathbf Y_L$ instead of a source, their voltages $\mathbf v_T$ join the unknowns as a bordered system,</p>
+<div class="math">$$
+\begin{bmatrix} \mathbf M &amp; \mathbf B \\ \mathbf D &amp; \mathbf E \end{bmatrix}
+\begin{bmatrix} \mathbf v \\ \mathbf i \\ \mathbf v_T \end{bmatrix} = \mathbf b, \qquad
+\mathbf E = \mathbf Y_{C_{GG}}(T,T) + \mathbf Y_L
+$$</div>
+<p>with $\mathbf M$ the matrix above, $\mathbf B, \mathbf D$ the terminal columns/rows of the source blocks, $\mathbf C_{GG}$ the 4×4 terminal capacitance, and $\mathbf Y_L$ a floating ($\frac{1}{Z_L}\begin{smallmatrix}1&amp;-1\\-1&amp;1\end{smallmatrix}$) or grounded ($1/Z_L$) series R-L-C load, $Z_L = R_L + j\omega L_L + 1/(j\omega C_L)$.</p>
+<h3>10.2 Branch impedance</h3>
+<div class="math">$$
+\boxed{\;\mathbf Z(\omega) = R_\text{ratio}(\omega)\circ\mathbf R_\text{dc} \;+\; j\omega\Big[\mathbf L_\text{dc} \;+\; \Delta\mathbf L(\omega)\Big]\;}
+$$</div>
+<p>$\circ$ is the element-wise product. $\mathbf R_\text{dc}$ and $\mathbf L_\text{dc}$ are the 3D matrices (§2, §3). R_ratio is interpolated <strong>linearly in frequency</strong> between the file's simulated frequencies and held at the end values outside the range. There is <strong>no inductance ratio</strong>: $\mathbf L_\text{dc}$ is used as computed, and its only frequency dependence is $\Delta\mathbf L$, the analytic core term of §10.4 (0 when off).</p>
+<h3>10.3 Litz (winding) losses</h3>
+<p>Either from FEMM — <code>R_ratio_femm.mat</code> from the <strong>combined injection</strong> (§8), the recommended source — or analytically from Ferreira's skin/proximity factors (<code>litz_r_ratio</code>, option "Fr/Gr" in the HF model). With $\xi = d/(\sqrt2\,\delta)$, strand diameter $d$, and Kelvin functions $\text{ber}_n + j\,\text{bei}_n = J_n\!\big(\xi e^{j3\pi/4}\big)$:</p>
+<div class="math">$$
+F_R = \frac{\xi}{4\sqrt2}\,\frac{\text{ber}_0(\text{bei}_1-\text{ber}_1) - \text{bei}_0(\text{ber}_1+\text{bei}_1)}{\text{ber}_1^2+\text{bei}_1^2}, \qquad
+G_R = -\frac{\xi\pi^2 d^2}{2\sqrt2}\,\frac{\text{ber}_2(\text{ber}_1+\text{bei}_1) - \text{bei}_2(\text{ber}_1-\text{bei}_1)}{\text{ber}_0^2+\text{bei}_0^2}
+$$</div>
+<p>(time-averaged-power convention, $F_R \to 1/2$ at low frequency). For a winding of $N$ turns of $n$ strands in a window of height $h$, with the 1D leakage field of ampere-turn-balanced windings, $\langle \hat H^2\rangle = (N\hat I/h)^2/3$ for any number of layers, so</p>
+<div class="math">$$
+\boxed{\;\frac{R_\text{ac}}{R_\text{dc}} = 2F_R + \tfrac{2}{3}\,n^2\,G_R\left(\frac{N}{h}\right)^2\;}
+$$</div>
+<p>applied as a diagonal R_ratio per winding. FEMM (§8) and this formula agree within a factor ~2 on ABB new; FEMM resolves the real 2D field (ends, field direction, gap fringing).</p>
+<h3>10.4 Core losses — complex permeability on the magnetizing inductance</h3>
+<p>Analytic, applied only to the flux every turn shares (the magnetizing part), so it vanishes under load as the ampere-turns cancel in the core. Use with a <strong>lossless</strong> core in FEMM, so the core loss is not counted twice.</p>
+<p><strong>Lamination material</strong> (<code>lamination_material_mu</code>), $\xi = d/\delta$:</p>
+<div class="math">$$
+\mu_\text{lam}(f) = \mu_r\,\frac{\tanh z}{z},\quad z = \frac{(1+j)}{\delta}\frac{d}{2}
+\quad\Longleftrightarrow\quad
+\frac{\mu'}{\mu_r} = \frac{1}{\xi}\frac{\sinh\xi + \sin\xi}{\cosh\xi + \cos\xi},\quad
+\frac{\mu''}{\mu_r} = \frac{1}{\xi}\frac{\sinh\xi - \sin\xi}{\cosh\xi + \cos\xi}
+$$</div>
+<p>$\mu'$ falls (eddy currents confine the flux to a skin layer $\delta$) and $\mu''$ is the eddy-current loss — one causal response. Low frequency: $\mu_\text{lam}/\mu_r \approx 1 - \xi^4/30 - j\,\xi^2/6$; high frequency: $\mu'\approx\mu''\approx\mu_r\,\delta/d$.</p>
+<p><strong>Optional scaling of the real part</strong> by a user function $g(f)$ (HF model field "Re(mu_r) scale"), keeping the calculated loss:</p>
+<div class="math">$$
+\mu_s(f) = g(f)\,\mu'(f) - j\,\mu''(f)
+$$</div>
+<p><strong>Stacking factor</strong> $k_f$: $\ \mu_\text{eff}(f) = 1 + k_f\big(\mu_s(f) - 1\big)$.</p>
+<p><strong>Core and air gap in series.</strong> With mean core path $l$, total gap $g_\text{gap}$ and the core's share of the DC magnetizing reluctance</p>
+<div class="math">$$
+x = \frac{l/\mu_\text{eff}(0)}{l/\mu_\text{eff}(0) + g_\text{gap}},
+\qquad
+\boxed{\;F(f) = \frac{L_m(f)}{L_m(0)} = \frac{1}{x\,\mu_\text{eff}(0)/\mu_\text{eff}(f) + 1 - x}\;}
+$$</div>
+<p><strong>Magnetizing part only.</strong> $A_L$ = mean of the primary–secondary block of $\mathbf L_\text{dc}$ (two turns on different windings share almost only core flux), $\mathbf L_m = A_L\,\mathbf 1\mathbf 1^{\mathsf T}$ — at winding level the T-model split $N_1^2 A_L = (N_1/N_2)M$ — and</p>
+<div class="math">$$
+\boxed{\;\Delta\mathbf L(f) = \mathbf L_m\big(F(f) - 1\big)\;}, \qquad
+j\omega\,\Delta L_{ij} = \underbrace{\omega A_L F''}_{\text{core-loss resistance}} + j\omega A_L(F'-1), \quad F = F' - jF''
+$$</div>
+<p>Because $\Delta\mathbf L$ is uniform, its voltage on every turn is $\propto\sum_k i_k$, the net (magnetizing) current: full core loss in open circuit, ≈ 0 under load. Not modelled: hysteresis, excess loss, flux-level dependence, saturation; $x$ comes from a geometric estimate and can be calibrated against a lossy FEMM run (x ≈ 0.11 on ABB new).</p>
+<h3>10.5 Dielectric losses</h3>
+<p>The capacitive blocks carry a conductance proportional to the capacitance (<code>dielectric_conductances</code>):</p>
+<div class="math">$$
+\mathbf G_K = \omega\,\mathbf C_K \tan\delta_d(f), \quad \mathbf G_H = \omega\,\mathbf C_H \tan\delta_d(f), \qquad
+\tan\delta_d(f) = 0.005 + \frac{0.060-0.045}{2\times10^{6}-10^{6}}\,f
+$$</div>
+<p>and the loaded model applies the same factor to its terminal blocks, $\mathbf Y_C = (j\omega + \omega\tan\delta_d)\,\mathbf C$.</p>
+<h3>10.6 Recommended combination</h3>
+<table><thead><tr><th>Loss</th><th>Source</th><th>Where it enters</th></tr></thead><tbody><tr><td>Litz skin + proximity</td><td>FEMM combined injection, lossless core (§8) — or Fr/Gr (§10.3)</td><td>R_ratio (series, $\propto I^2$)</td></tr><tr><td>Core (laminations)</td><td>Analytic complex permeability (§10.4)</td><td>$\Delta\mathbf L$, magnetizing part only</td></tr><tr><td>Dielectric</td><td>Loss tangent $\tan\delta_d(f)$ (§10.5)</td><td>$\mathbf G_K$, $\mathbf G_H$</td></tr></tbody></table>
+<p>Keep the FEMM core <strong>lossless</strong> for the litz R_ratio, so the analytic core term does not count the core loss twice. The HF model has no inductance ratio; frequency dependence of the inductance comes only from the analytic core term.</p>
 </body>
 </html>

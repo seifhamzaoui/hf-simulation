@@ -17,7 +17,11 @@ script or retyping CLI prompts for every experiment:
                           simulation_ngsolve_cuda.py's own CLI stages
                           (Capacitance/DC Resistance/Inductance, CPU or
                           GPU), the AC Litz frequency sweep, and the R/L
-                          AC-DC ratio sweeps (CPU and GPU).
+                          AC-DC ratio sweeps (CPU and GPU). Its last tab
+                          is post-processing rather than a solve:
+                          traitement_inductance.py's series-equivalent
+                          L_P/L_S, mutual, coupling and leakage read
+                          straight off a saved induc.mat.
   - HF Model            : the existing HF_model_ui.HFModelFrame (time-
                           domain waveforms and flat-spectrum transfer
                           functions).
@@ -34,8 +38,10 @@ at a time.
 """
 
 import ast
+import csv
 import importlib
 import io
+import json
 import os
 import queue
 import re
@@ -43,15 +49,36 @@ import shutil
 import subprocess
 import sys
 import threading
+import zipfile
+import webbrowser
+import numpy as np
 import tkinter as tk
 import tokenize
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 import config
+import project_paths as pp
 import HF_model_ui as hf_ui
+import traitement_inductance
+import traitement_capacitance
 
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
-CONFIG_PATH = os.path.join(PROJECT_DIR, "config.py")
+UI_SETTINGS_PATH = os.path.join(PROJECT_DIR, ".tmf_ui_settings.json")
+
+
+def _fmt_pair(v):
+    """HF snapshots now record rise time / harmonic count as {"hv":..,"lv":..}
+    (each winding has its own trapezoid); older ones carry a plain scalar."""
+    if isinstance(v, dict):
+        return f"HV {v.get('hv')} / LV {v.get('lv')}"
+    return str(v)
+
+
+def config_path():
+    """Resolved on every call rather than frozen into a constant: the
+    selected project (see project_paths) can change while the app runs,
+    and the Config Editor must then edit the NEW project's config.py."""
+    return pp.config_file()
 
 CPU_STAGES = [
     ("1", "Capacitance (Electrostatics)"),
@@ -109,7 +136,20 @@ class ProcessRunnerPanel(ttk.LabelFrame):
     def is_running(self):
         return self.proc is not None and self.proc.poll() is None
 
-    def run(self, cmd, cwd=None, initial_input=None, label=None):
+    @staticmethod
+    def _child_env(env_extra):
+        """Environment for a launched script: this process's own (which
+        already carries TMF_PROJECT_DIR) plus env_extra, and a cap on
+        OpenBLAS threads unless the user set one -- with its default thread
+        count (16 on this PC) OpenBLAS fails to allocate its buffers when
+        NGSolve/NetGen load ("Memory allocation still failed after 10
+        retries", exit code 0xC0000409); 8 is the largest count that works."""
+        env = {**os.environ}
+        env.setdefault("OPENBLAS_NUM_THREADS", "8")
+        env.update(env_extra or {})
+        return env
+
+    def run(self, cmd, cwd=None, initial_input=None, label=None, env_extra=None):
         if self.is_running():
             messagebox.showwarning(
                 "Busy", "A process is already running in the console below -- "
@@ -127,6 +167,12 @@ class ProcessRunnerPanel(ttk.LabelFrame):
                 cmd, cwd=cwd or PROJECT_DIR,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 bufsize=0,
+                # Merged onto this process's own environment (which already
+                # carries TMF_PROJECT_DIR) rather than replacing it, and
+                # passed per launch rather than by mutating os.environ, so a
+                # tab's one-off "Save results to" cannot leak into the next
+                # tab's run.
+                env=self._child_env(env_extra),
             )
         except Exception as exc:
             self._log(f"[failed to start] {exc}\n")
@@ -189,7 +235,7 @@ class ProcessRunnerPanel(ttk.LabelFrame):
         self.text.delete("1.0", "end")
         self.text.configure(state="disabled")
 
-    def run_own_console(self, cmd, cwd=None, label=None):
+    def run_own_console(self, cmd, cwd=None, label=None, env_extra=None):
         """Launches cmd with its OWN new console window (Windows) instead
         of piping stdio into this panel's log. Some native-GUI scripts
         (Netgen's 3D viewer via `from netgen.gui import *` / Draw()) open
@@ -214,6 +260,7 @@ class ProcessRunnerPanel(ttk.LabelFrame):
             self.proc = subprocess.Popen(
                 cmd, cwd=cwd or PROJECT_DIR,
                 creationflags=subprocess.CREATE_NEW_CONSOLE,
+                env=self._child_env(env_extra),
             )
         except Exception as exc:
             self._log(f"[failed to start] {exc}\n")
@@ -378,7 +425,7 @@ def parse_config_fields(source):
     Anything that isn't a plain literal (MATERIALS' own dict structure,
     sim_frequencies' list comprehension, etc.) is either handled
     specially (MATERIALS) or simply not editable through this form."""
-    tree = ast.parse(source, CONFIG_PATH)
+    tree = ast.parse(source, config_path())
     offsets = _build_line_offsets(source)
     section_for_line = _section_headers_by_line(source)
 
@@ -446,11 +493,11 @@ class ConfigEditorFrame(ttk.Frame):
         self.reload_from_disk()
 
     def reload_from_disk(self):
-        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        with open(config_path(), "r", encoding="utf-8") as f:
             self.source = f.read()
         self.general_fields, self.material_fields = parse_config_fields(self.source)
         self._build_form()
-        self.status_var.set(f"Loaded {os.path.basename(CONFIG_PATH)}")
+        self.status_var.set(f"Loaded {os.path.basename(config_path())}")
 
     def _build_form(self):
         for child in self.form.winfo_children():
@@ -505,19 +552,24 @@ class ConfigEditorFrame(ttk.Frame):
 
         new_source = apply_fields(self.source, fields)
         try:
-            compile(new_source, CONFIG_PATH, "exec")
+            compile(new_source, config_path(), "exec")
         except SyntaxError as exc:
             messagebox.showerror("Syntax error", f"Resulting config.py would not be valid, NOT saved:\n{exc}")
             return False
 
-        backup_path = CONFIG_PATH + ".bak"
+        backup_path = config_path() + ".bak"
         try:
-            shutil.copy2(CONFIG_PATH, backup_path)
+            shutil.copy2(config_path(), backup_path)
         except Exception:
             pass
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        with open(config_path(), "w", encoding="utf-8") as f:
             f.write(new_source)
         self.source = new_source
+        # Every field's (start, end) span refers to the OLD text: re-parse, or a
+        # second Save would write at stale positions ("Falsee", 11 -> 111) as soon
+        # as one value changed length.
+        self.general_fields, self.material_fields = parse_config_fields(self.source)
+        self._build_form()
         self.status_var.set(f"Saved (backup: {os.path.basename(backup_path)})")
         return True
 
@@ -564,8 +616,14 @@ class GeometryBuilderFrame(ttk.Frame):
         ttk.Button(rect_box, text="Build geometry",
                    command=lambda: self._build("transformer_geometry_rectangular.py")).pack(anchor="w", padx=6, pady=6)
 
+        self.out_dir = OutputDirRow(
+            self, lambda: os.path.dirname(pp.geometry_file("transformer_model.step")),
+            label="Save geometry to")
+        self.out_dir.pack(fill="x", padx=10, pady=(4, 10))
+
     def _build(self, script_name):
-        self.runner.run_own_console([sys.executable, "-u", script_name], cwd=PROJECT_DIR, label=script_name)
+        self.runner.run_own_console([sys.executable, "-u", script_name], cwd=PROJECT_DIR,
+                                     label=script_name, env_extra=self.out_dir.env())
 
 
 # ======================================================================
@@ -591,6 +649,8 @@ class StagesTab(ttk.Frame):
             ttk.Checkbutton(self, text=f"{key}) {label}", variable=var).pack(anchor="w", padx=10, pady=2)
             self.vars[key] = var
         ttk.Button(self, text=f"Run selected on {script_name}", command=self._run).pack(anchor="w", padx=10, pady=10)
+        self.out_dir = OutputDirRow(self, pp.matrix_dir)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 10))
 
     def _run(self):
         selected = [k for k, v in self.vars.items() if v.get()]
@@ -598,7 +658,8 @@ class StagesTab(ttk.Frame):
             messagebox.showinfo("Nothing selected", "Check at least one stage first.")
             return
         self.runner.run([sys.executable, "-u", self.script_name], cwd=PROJECT_DIR,
-                         initial_input=",".join(selected) + "\n", label=self.script_name)
+                         initial_input=",".join(selected) + "\n", label=self.script_name,
+                         env_extra=self.out_dir.env())
 
 
 class LitzSweepTab(ttk.Frame):
@@ -618,6 +679,8 @@ class LitzSweepTab(ttk.Frame):
         self.quick_var = tk.BooleanVar(value=True)
         ttk.Checkbutton(self, text="Quick test only (ringp1)", variable=self.quick_var).pack(anchor="w", padx=10)
         ttk.Button(self, text="Run AC sweep", command=self._run).pack(anchor="w", padx=10, pady=10)
+        self.out_dir = OutputDirRow(self, pp.matrix_dir)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 10))
 
     def _run(self):
         if self.quick_var.get():
@@ -630,7 +693,8 @@ class LitzSweepTab(ttk.Frame):
             ):
                 return
             code = "import simulation_ngsolve_litz as lz; lz.run_litz_sweep()"
-        self.runner.run([sys.executable, "-u", "-c", code], cwd=PROJECT_DIR, label="simulation_ngsolve_litz.py")
+        self.runner.run([sys.executable, "-u", "-c", code], cwd=PROJECT_DIR,
+                         label="simulation_ngsolve_litz.py", env_extra=self.out_dir.env())
 
 
 class RatioSweepTab(ttk.Frame):
@@ -667,13 +731,892 @@ class RatioSweepTab(ttk.Frame):
         ).pack(anchor="w", padx=10, pady=4)
 
         ttk.Button(self, text="Run ratio sweep", command=self._run).pack(anchor="w", padx=10, pady=10)
+        self.out_dir = OutputDirRow(self, pp.matrix_dir)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 10))
 
     def _run(self):
         freq_arg = ", frequencies_hz=[1e3, 1e6]" if self.quick_freq_var.get() else ""
         code = (f"import {self.module_name} as m; "
                 f"m.{self.function_name}(primary_count={self.primary_count.get()}, "
                 f"secondary_count={self.secondary_count.get()}{freq_arg})")
-        self.runner.run([sys.executable, "-u", "-c", code], cwd=PROJECT_DIR, label=self.module_name)
+        self.runner.run([sys.executable, "-u", "-c", code], cwd=PROJECT_DIR,
+                         label=self.module_name, env_extra=self.out_dir.env())
+
+
+class InductancePostProcTab(ttk.Frame):
+    """traitement_inductance.py's derived quantities, read straight off a
+    saved inductance matrix (induc.mat and friends).
+
+    Runs IN-PROCESS rather than through the shared console: this only
+    loads a .mat and sums sub-blocks, so there is no meshing or solving to
+    wait on and the numbers can just be shown here.
+
+    primary_count/secondary_count are deliberately editable and not
+    inferred: a matrix's own size cannot tell you how many of its rows are
+    primary (a test_rings subset has fewer rows than config.py's design
+    totals, and a Q3D capacitance matrix carries an extra Core row), which
+    is exactly why traitement_inductance requires them explicitly."""
+
+    FILE_LABEL = "Inductance .mat"
+    DEFAULT_FILE = "induc.mat"
+
+    def __init__(self, master):
+        super().__init__(master)
+
+        form = ttk.Frame(self)
+        form.pack(fill="x", padx=10, pady=8)
+
+        self.mat_path = tk.StringVar(value=pp.matrix_file(self.DEFAULT_FILE))
+        ttk.Label(form, text=self.FILE_LABEL, width=16).grid(row=0, column=0, sticky="w", pady=2)
+        ttk.Entry(form, textvariable=self.mat_path, width=52).grid(row=0, column=1, sticky="we", padx=4)
+        ttk.Button(form, text="Browse...", command=self._browse).grid(row=0, column=2, padx=2)
+        form.columnconfigure(1, weight=1)
+
+        self.primary_count = tk.IntVar(
+            value=config.primary_turns_per_layer * config.primary_n_layers)
+        self.secondary_count = tk.IntVar(
+            value=config.secondary_turns_per_layer * config.secondary_n_layers)
+        ttk.Label(form, text="primary_count", width=16).grid(row=1, column=0, sticky="w", pady=2)
+        ttk.Entry(form, textvariable=self.primary_count, width=10).grid(row=1, column=1, sticky="w", padx=4)
+        ttk.Label(form, text="secondary_count", width=16).grid(row=2, column=0, sticky="w", pady=2)
+        ttk.Entry(form, textvariable=self.secondary_count, width=10).grid(row=2, column=1, sticky="w", padx=4)
+
+        self.freq_key = tk.StringVar(value="(first in file)")
+        ttk.Label(form, text="frequency key", width=16).grid(row=3, column=0, sticky="w", pady=2)
+        self.freq_combo = ttk.Combobox(form, textvariable=self.freq_key, width=20,
+                                        values=["(first in file)"], state="readonly")
+        self.freq_combo.grid(row=3, column=1, sticky="w", padx=4)
+        ttk.Button(form, text="Read keys", command=self._load_keys).grid(row=3, column=2, padx=2)
+
+        ttk.Button(self, text="Compute", command=self._run).pack(anchor="w", padx=10, pady=(0, 6))
+
+        self.out = tk.Text(self, height=16, wrap="word", state="disabled",
+                           font=("Consolas", 9), background="#111318", foreground="#dddddd")
+        self.out.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+
+    def _browse(self):
+        path = filedialog.askopenfilename(
+            initialdir=pp.matrix_dir(),
+            filetypes=[("MAT files", "*.mat"), ("All files", "*.*")])
+        if path:
+            self.mat_path.set(path)
+            self._load_keys()
+
+    def _load_keys(self):
+        """Populates the frequency dropdown from the file itself -- a sweep
+        output (litz_sweep-style) can hold several, a single-point solve
+        only one."""
+        try:
+            from scipy.io import loadmat
+            keys = [k for k in loadmat(self.mat_path.get()) if k.startswith("f_")]
+        except Exception as exc:
+            messagebox.showerror("Error", f"Could not read that file:\n{exc}")
+            return
+        if not keys:
+            messagebox.showwarning("No matrices", "That file has no 'f_<freq>' matrix key.")
+            return
+        self.freq_combo["values"] = ["(first in file)"] + keys
+        self.freq_key.set("(first in file)")
+        self._log(f"{os.path.basename(self.mat_path.get())}: {len(keys)} frequency key(s) -> {keys}\n")
+
+    def _log(self, text):
+        self.out.configure(state="normal")
+        self.out.insert("end", text)
+        self.out.see("end")
+        self.out.configure(state="disabled")
+
+    def _run(self):
+        try:
+            key = self.freq_key.get()
+            res = traitement_inductance.summarize_inductance(
+                self.mat_path.get(),
+                self.primary_count.get(),
+                self.secondary_count.get(),
+                freq_key=None if key.startswith("(") else key,
+            )
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+            return
+
+        # Values are in nH: every inductance .mat this project writes is
+        # saved with display_scale=1e9, and traitement_inductance does not
+        # re-scale them.
+        self._log(
+            f"\n--- {self.mat_path.get()}"
+            f"  [{'first key' if key.startswith('(') else key}]"
+            f"  P={self.primary_count.get()} S={self.secondary_count.get()} ---\n"
+            f"  L_P (primary in series)      = {res['L_primary_series']:.4f} nH\n"
+            f"  L_S (secondary in series)    = {res['L_secondary_series']:.4f} nH\n"
+            f"  M   (mutual P<->S)           = {res['M']:.4f} nH\n"
+            f"  k   (coupling coefficient)   = {res['k']:.6f}\n"
+            f"  L_leak referred to primary   = {res['L_leakage_primary']:.4f} nH\n"
+            f"  L_leak referred to secondary = {res['L_leakage_secondary']:.4f} nH\n")
+
+
+class CapacitancePostProcTab(InductancePostProcTab):
+    """traitement_capacitance.py's derived quantities, read straight off a
+    saved capacitance matrix (cap_data.mat and friends) -- the same form,
+    counts and frequency-key picker as the inductance summary, only the
+    quantities differ. Values are in pF, as the matrices are stored."""
+
+    FILE_LABEL = "Capacitance .mat"
+    DEFAULT_FILE = "cap_data.mat"
+
+    def _run(self):
+        try:
+            key = self.freq_key.get()
+            res = traitement_capacitance.summarize_capacitance(
+                self.mat_path.get(),
+                self.primary_count.get(),
+                self.secondary_count.get(),
+                freq_key=None if key.startswith("(") else key,
+            )
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+            return
+
+        self._log(
+            f"\n--- {self.mat_path.get()}"
+            f"  [{'first key' if key.startswith('(') else key}]"
+            f"  P={self.primary_count.get()} S={self.secondary_count.get()} ---\n"
+            + (f"  ({res['note']})\n" if res["note"] else "")
+            + f"  C_ps (primary <-> secondary)    = {res['C_primary_secondary']:.4f} pF\n"
+            f"  C_P  (primary series)           = {res['C_primary_series']:.4f} pF\n"
+            f"  C_S  (secondary series)         = {res['C_secondary_series']:.4f} pF\n"
+            "  C_ps: each winding equipotential (sum of all P<->S capacitances).\n"
+            "  C_P/C_S: energy method, voltage linear along the winding\n"
+            "           (V/N per turn), own turn-to-turn capacitances only.\n")
+
+
+def turn_labels_for(n):
+    """Turn names for an n x n matrix, and the primary/secondary split point.
+
+    Falls back to plain indices when the matrix disagrees with config (a
+    test_rings subset, or a Q3D matrix carrying an extra Core row) rather than
+    handing out turn names that would be wrong."""
+    n1 = config.primary_turns_per_layer * config.primary_n_layers
+    n2 = config.secondary_turns_per_layer * config.secondary_n_layers
+    if n1 + n2 == n:
+        return ([f"P{i}" for i in range(1, n1 + 1)]
+                + [f"S{i}" for i in range(1, n2 + 1)], n1)
+    return [str(i) for i in range(n)], 0
+
+
+class MatrixGrid(ttk.Frame):
+    """A read-only matrix table with the winding blocks and the diagonal
+    coloured in.
+
+    Built on tk.Text rather than ttk.Treeview for two reasons, both fatal for
+    the Treeview here: its tag background colours are silently ignored by the
+    native Windows ttk theme, and it can only colour whole ROWS -- there is no
+    per-cell background, so the diagonal could not be picked out at all. Text
+    tags colour arbitrary character ranges, which is exactly one cell of a
+    fixed-width grid."""
+
+    PRIMARY_BG = "#dce9fb"
+    SECONDARY_BG = "#ffeccc"
+    DIAG_BG = "#ffd34d"
+    RULE_FG = "#b0b4b8"
+    LABEL_W = 6
+    V = "│"
+    H = "─"
+    X = "┼"
+
+    def __init__(self, master, cell_w=10):
+        super().__init__(master)
+        self.CELL_W = cell_w
+        self.text = tk.Text(self, wrap="none", font=("Consolas", 9),
+                            state="disabled", background="#ffffff",
+                            foreground="#202124", borderwidth=1, relief="solid")
+        vsb = ttk.Scrollbar(self, orient="vertical", command=self.text.yview)
+        hsb = ttk.Scrollbar(self, orient="horizontal", command=self.text.xview)
+        self.text.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        self.text.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
+        hsb.grid(row=1, column=0, sticky="we")
+        self.rowconfigure(0, weight=1)
+        self.columnconfigure(0, weight=1)
+
+        self.text.tag_configure("primary", background=self.PRIMARY_BG)
+        self.text.tag_configure("secondary", background=self.SECONDARY_BG)
+        self.text.tag_configure("head", font=("Consolas", 9, "bold"),
+                                background="#eceff1")
+        self.text.tag_configure("diag", background=self.DIAG_BG,
+                                font=("Consolas", 9, "bold"))
+        # Grid lines kept pale so they frame the numbers without competing
+        # with them for attention.
+        self.text.tag_configure("rule", foreground=self.RULE_FG)
+        self.text.tag_raise("diag")
+
+    def legend(self, parent):
+        """Colour key, packed by the caller next to its own buttons."""
+        tk.Label(parent, text="  primary  ", background=self.PRIMARY_BG).pack(side="left", padx=(12, 2))
+        tk.Label(parent, text="  secondary  ", background=self.SECONDARY_BG).pack(side="left", padx=2)
+        tk.Label(parent, text="  diagonal  ", background=self.DIAG_BG).pack(side="left", padx=2)
+
+    def show(self, matrix, labels, n_primary, fmt="{:.4g}"):
+        """Renders a numeric matrix, formatting each entry with `fmt`."""
+        cells = [["" if not np.isfinite(v) else fmt.format(v) for v in row]
+                 for row in matrix]
+        self.show_cells(cells, labels, n_primary)
+
+    def show_cells(self, cells, labels, n_primary, header=""):
+        """Renders a grid of already-formatted strings -- which is what lets one
+        cell carry two quantities side by side. Every row is shaded by its
+        winding and each row's DIAGONAL cell is highlighted on top."""
+        t = self.text
+        t.configure(state="normal")
+        t.delete("1.0", "end")
+
+        def cell(s):
+            # Hard-clipped to CELL_W: a value wider than the column would push
+            # every later column along that line and silently misalign both the
+            # borders and the diagonal tag against the numbers they mark.
+            return f"{s[:self.CELL_W]:>{self.CELL_W}}"
+
+        def data_line(first, values):
+            return (f"{first:>{self.LABEL_W}}" + self.V
+                    + self.V.join(cell(v) for v in values) + self.V)
+
+        # Box-drawing rules, one per row boundary: a 60-column grid of bare
+        # numbers is very hard to track across, and the ruled cells make each
+        # row/column pair findable by eye. The separator inside a cell (" | ",
+        # for the L|C view) is a different character from the border on purpose,
+        # so the two never read as the same thing.
+        rule = (self.H * self.LABEL_W + self.X
+                + self.X.join(self.H * self.CELL_W for _ in labels) + self.X)
+
+        t.insert("end", data_line(header, labels) + "\n")
+        t.tag_add("head", "1.0", "1.end")
+        t.insert("end", rule + "\n")
+        t.tag_add("rule", "2.0", "2.end")
+
+        # Header plus its rule occupy lines 1-2, then each row costs two lines
+        # (the row itself, then the rule under it).
+        for i, name in enumerate(labels):
+            line = 3 + 2 * i
+            t.insert("end", data_line(name, cells[i]) + "\n")
+            t.insert("end", rule + "\n")
+            t.tag_add("rule", f"{line + 1}.0", f"{line + 1}.end")
+            if n_primary:
+                t.tag_add("primary" if i < n_primary else "secondary",
+                          f"{line}.0", f"{line}.end")
+            start = self.LABEL_W + 1 + i * (self.CELL_W + 1)
+            t.tag_add("diag", f"{line}.{start}", f"{line}.{start + self.CELL_W}")
+
+        t.tag_raise("diag")
+        t.configure(state="disabled")
+
+
+def _load_matrix(path, key_wanted):
+    """The chosen (or first) 'f_<freq>' matrix from a .mat, plus its key."""
+    from scipy.io import loadmat
+    data = loadmat(path)
+    keys = [k for k in data if k.startswith("f_")]
+    if not keys:
+        raise ValueError(f"{os.path.basename(path)} has no 'f_<freq>' matrix key.")
+    key = keys[0] if key_wanted == "(first in file)" else key_wanted
+    if key not in data:
+        raise ValueError(f"{os.path.basename(path)} has no key '{key}'.")
+    return np.asarray(data[key], dtype=float), key
+
+
+def _export_grid(matrix, labels, unit_label, fmt="{:.6g}"):
+    """Writes the displayed matrix to CSV. Returns the path, or None if the
+    user cancelled."""
+    path = filedialog.asksaveasfilename(
+        defaultextension=".csv", initialdir=pp.matrix_dir(),
+        filetypes=[("CSV", "*.csv"), ("All files", "*.*")])
+    if not path:
+        return None
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow([unit_label] + labels)
+        for i, name in enumerate(labels):
+            w.writerow([name] + ["" if not np.isfinite(v) else fmt.format(v)
+                                  for v in matrix[i]])
+    return path
+
+
+class LCTableTab(ttk.Frame):
+    """Inductance and capacitance side by side -- both values of a turn pair in
+    ONE cell, separated by SEP.
+
+    Shown together rather than in two tables because the pair is what matters:
+    L_ij and C_ij describe the same two turns, and reading them next to each
+    other is what makes an outlier (a large mutual inductance against a
+    negligible capacitance, say) visible at a glance.
+
+    Two unit dropdowns per matrix, not one: what the file HOLDS and what you
+    want to SEE are independent, and neither can be inferred from the numbers.
+    This project writes induc.mat in nH and cap_data.mat in pF (Q3D's
+    per-quantity report unit), which is why those are the stored defaults --
+    but a matrix from elsewhere may be in SI, and reading it as nH would be off
+    by a factor of 1e9 while still looking like a plausible table."""
+
+    SEP = " | "
+    UNITS = {"H": 1.0, "mH": 1e-3, "uH": 1e-6, "nH": 1e-9, "pH": 1e-12,
+             "F": 1.0, "mF": 1e-3, "uF": 1e-6, "nF": 1e-9, "pF": 1e-12}
+    L_UNITS = ("H", "mH", "uH", "nH", "pH")
+    C_UNITS = ("F", "mF", "uF", "nF", "pF")
+
+    def __init__(self, master):
+        super().__init__(master)
+        self.L = self.C = None
+        self.labels = []
+
+        form = ttk.LabelFrame(self, text="Matrices")
+        form.pack(fill="x", padx=10, pady=(10, 4))
+        self.l_path = tk.StringVar(value=pp.matrix_file("induc.mat"))
+        self.c_path = tk.StringVar(value=pp.matrix_file("cap_data.mat"))
+        self.l_key = tk.StringVar(value="(first in file)")
+        self.c_key = tk.StringVar(value="(first in file)")
+        self.l_stored = tk.StringVar(value="nH")
+        self.l_show = tk.StringVar(value="nH")
+        self.c_stored = tk.StringVar(value="pF")
+        self.c_show = tk.StringVar(value="pF")
+        self.l_combo = self._row(form, 0, "Inductance .mat", self.l_path, self.l_key,
+                                 self.l_stored, self.l_show, self.L_UNITS)
+        self.c_combo = self._row(form, 1, "Capacitance .mat", self.c_path, self.c_key,
+                                 self.c_stored, self.c_show, self.C_UNITS)
+        form.columnconfigure(1, weight=1)
+        ttk.Label(form, justify="left", wraplength=640, foreground="#666", text=(
+            "Each cell shows  inductance | capacitance  for that pair of turns. "
+            "'in' is the unit the FILE holds, 'show' the unit displayed -- leave both "
+            "at nH / pF for this project's own output. The diagonal is each turn "
+            "with itself."
+        )).grid(row=2, column=0, columnspan=8, sticky="w", padx=6, pady=(2, 6))
+
+        bar = ttk.Frame(self)
+        bar.pack(fill="x", padx=10, pady=(0, 4))
+        ttk.Button(bar, text="Show L | C", command=self._run).pack(side="left")
+        ttk.Button(bar, text="Export CSV...", command=self._export).pack(side="left", padx=6)
+        self.status = ttk.Label(bar, foreground="#444")
+
+        # Wider cells than the single-value grids: two numbers plus the
+        # separator do not fit in ten characters, and an overflowing cell would
+        # shift every column after it and misalign the diagonal highlight.
+        self.grid_view = MatrixGrid(self, cell_w=18)
+        self.grid_view.legend(bar)
+        self.status.pack(side="left", padx=10)
+        self.grid_view.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+
+    def _row(self, parent, r, label, path_var, key_var, stored_var, show_var, units):
+        ttk.Label(parent, text=label, width=16).grid(row=r, column=0, sticky="w", padx=6, pady=3)
+        ttk.Entry(parent, textvariable=path_var).grid(row=r, column=1, sticky="we", padx=4)
+        ttk.Button(parent, text="Browse...", width=9,
+                   command=lambda: self._browse(path_var)).grid(row=r, column=2, padx=2)
+        combo = ttk.Combobox(parent, textvariable=key_var, width=15, state="readonly",
+                             values=["(first in file)"])
+        combo.grid(row=r, column=3, padx=4)
+        ttk.Label(parent, text="in").grid(row=r, column=4, sticky="e")
+        ttk.Combobox(parent, textvariable=stored_var, width=4, state="readonly",
+                     values=list(units)).grid(row=r, column=5, padx=(2, 6))
+        ttk.Label(parent, text="show").grid(row=r, column=6, sticky="e")
+        ttk.Combobox(parent, textvariable=show_var, width=4, state="readonly",
+                     values=list(units)).grid(row=r, column=7, padx=2)
+        ttk.Button(parent, text="Read keys", width=10,
+                   command=self._load_keys).grid(row=r, column=8, padx=2)
+        return combo
+
+    def _browse(self, var):
+        path = filedialog.askopenfilename(
+            initialdir=pp.matrix_dir(),
+            filetypes=[("MAT files", "*.mat"), ("All files", "*.*")])
+        if path:
+            var.set(path)
+            self._load_keys()
+
+    def _load_keys(self):
+        from scipy.io import loadmat
+        for path_var, combo, key_var in ((self.l_path, self.l_combo, self.l_key),
+                                          (self.c_path, self.c_combo, self.c_key)):
+            try:
+                keys = [k for k in loadmat(path_var.get()) if k.startswith("f_")]
+            except Exception:  # noqa: BLE001 -- the other file may still be readable
+                continue
+            combo["values"] = ["(first in file)"] + keys
+            if key_var.get() not in combo["values"]:
+                key_var.set("(first in file)")
+
+    def _run(self):
+        try:
+            L, l_key = _load_matrix(self.l_path.get(), self.l_key.get())
+            C, c_key = _load_matrix(self.c_path.get(), self.c_key.get())
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("Could not read a matrix", str(exc))
+            return
+        if L.shape != C.shape:
+            messagebox.showerror(
+                "Shape mismatch",
+                f"The two matrices describe different systems:\n"
+                f"  inductance  {L.shape}\n  capacitance {C.shape}\n\n"
+                "They must be the same size to sit in the same table.")
+            return
+
+        # stored -> shown, via SI. Converting through the base unit means the
+        # two dropdowns stay independent instead of needing a factor per pair.
+        L = L * (self.UNITS[self.l_stored.get()] / self.UNITS[self.l_show.get()])
+        C = C * (self.UNITS[self.c_stored.get()] / self.UNITS[self.c_show.get()])
+
+        self.L, self.C = L, C
+        self.labels, n_primary = turn_labels_for(L.shape[0])
+        cells = [[f"{L[i, j]:.3g}{self.SEP}{C[i, j]:.3g}" for j in range(L.shape[1])]
+                 for i in range(L.shape[0])]
+        head = f"{self.l_show.get()}|{self.c_show.get()}"
+        self.grid_view.show_cells(cells, self.labels, n_primary, header=head)
+        self.status.config(
+            text=f"{L.shape[0]}x{L.shape[1]}  L from {l_key} "
+                 f"({np.diag(L).min():.4g}..{np.diag(L).max():.4g} {self.l_show.get()} diag), "
+                 f"C from {c_key} "
+                 f"({np.diag(C).min():.4g}..{np.diag(C).max():.4g} {self.c_show.get()} diag)")
+
+    def _export(self):
+        if self.L is None:
+            messagebox.showinfo("Nothing to export", "Show the table first.")
+            return
+        path = filedialog.asksaveasfilename(
+            defaultextension=".csv", initialdir=pp.matrix_dir(),
+            initialfile="inductance_capacitance.csv",
+            filetypes=[("CSV", "*.csv"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                w = csv.writer(fh)
+                # Two columns per turn in the CSV rather than one packed string:
+                # a spreadsheet should get numbers it can compute with, even
+                # though the on-screen grid packs them for readability.
+                head = [f"L[{self.l_show.get()}]|C[{self.c_show.get()}]"]
+                for lab in self.labels:
+                    head += [f"{lab} L", f"{lab} C"]
+                w.writerow(head)
+                for i, name in enumerate(self.labels):
+                    row = [name]
+                    for j in range(len(self.labels)):
+                        row += [f"{self.L[i, j]:.6g}", f"{self.C[i, j]:.6g}"]
+                    w.writerow(row)
+        except OSError as exc:
+            messagebox.showerror("Could not write CSV", str(exc))
+            return
+        self.status.config(text=f"Exported to {path}")
+
+
+class ResonanceTab(ttk.Frame):
+    """Resonant frequencies between the SUMMARY quantities of an inductance
+    and a capacitance matrix: every inductance of the Inductance Summary
+    (L_P, L_S, M, leakage referred to either side) against every capacitance
+    of the Capacitance Summary (C_ps, C_P, C_S), f = 1 / (2*pi*sqrt(L*C)) in Hz.
+
+    The table carries BOTH the raw capacitances and a primary-referred version
+    of each ('->prim' columns): C_ps and C_S are secondary-side quantities,
+    referred by C' = C*(Ns/Np)^2 = C/n^2 (n=Np/Ns), while C_P is already a
+    primary-side quantity (its referred value equals the raw one). Every
+    inductance resonates against all columns, so the L_P row with the '->prim'
+    columns is the resonance viewed from the primary.
+
+    Both summaries come from the same functions the two summary sub-tabs
+    use, so the numbers here are exactly the ones shown there.
+
+    Units are asked for rather than assumed: this project's files are not in
+    SI (induc.mat stores nH, cap_data.mat stores pF, following Q3D's
+    per-quantity report unit), and getting that wrong moves every frequency by
+    orders of magnitude while still looking like a plausible number."""
+
+    UNITS = {"H": 1.0, "mH": 1e-3, "uH": 1e-6, "nH": 1e-9, "pH": 1e-12,
+             "F": 1.0, "mF": 1e-3, "uF": 1e-6, "nF": 1e-9, "pF": 1e-12}
+
+    # (summary key, label) -- the inductances and capacitances combined.
+    INDUCTANCES = (("L_primary_series", "L_P  primary series"),
+                   ("L_secondary_series", "L_S  secondary series"),
+                   ("M", "M    mutual P<->S"),
+                   ("L_leakage_primary", "L_leak referred to primary"),
+                   ("L_leakage_secondary", "L_leak referred to secondary"))
+    CAPACITANCES = (("C_primary_secondary", "C_ps"),
+                    ("C_primary_series", "C_P"),
+                    ("C_secondary_series", "C_S"))
+
+    def __init__(self, master):
+        super().__init__(master)
+        self.rows = None  # [(L label, L value, [f per capacitance])] of the last run
+        self.cols = None  # [(C label, C value)]
+
+        form = ttk.LabelFrame(self, text="Matrices")
+        form.pack(fill="x", padx=10, pady=(10, 4))
+
+        self.l_path = tk.StringVar(value=pp.matrix_file("induc.mat"))
+        self.c_path = tk.StringVar(value=pp.matrix_file("cap_data.mat"))
+        self.l_key = tk.StringVar(value="(first in file)")
+        self.c_key = tk.StringVar(value="(first in file)")
+        self.l_unit = tk.StringVar(value="nH")
+        self.c_unit = tk.StringVar(value="pF")
+
+        self.l_combo = self._row(form, 0, "Inductance .mat", self.l_path, self.l_key,
+                                 self.l_unit, ("H", "mH", "uH", "nH", "pH"))
+        self.c_combo = self._row(form, 1, "Capacitance .mat", self.c_path, self.c_key,
+                                 self.c_unit, ("F", "mF", "uF", "nF", "pF"))
+        form.columnconfigure(1, weight=1)
+
+        counts = ttk.Frame(form)
+        counts.grid(row=2, column=0, columnspan=6, sticky="w", padx=6, pady=(4, 0))
+        self.primary_count = tk.IntVar(
+            value=config.primary_turns_per_layer * config.primary_n_layers)
+        self.secondary_count = tk.IntVar(
+            value=config.secondary_turns_per_layer * config.secondary_n_layers)
+        ttk.Label(counts, text="primary_count").pack(side="left")
+        ttk.Entry(counts, textvariable=self.primary_count, width=8).pack(side="left", padx=(4, 14))
+        ttk.Label(counts, text="secondary_count").pack(side="left")
+        ttk.Entry(counts, textvariable=self.secondary_count, width=8).pack(side="left", padx=4)
+
+        ttk.Label(form, justify="left", wraplength=640, foreground="#666", text=(
+            "Defaults match what this project writes: induc.mat in nH, cap_data.mat "
+            "in pF. Each cell is f = 1/(2*pi*sqrt(L*C)) in Hz; a blank cell means "
+            "L*C <= 0 (e.g. a negative mutual), which has no real resonance."
+        )).grid(row=3, column=0, columnspan=6, sticky="w", padx=6, pady=(2, 6))
+
+        bar = ttk.Frame(self)
+        bar.pack(fill="x", padx=10, pady=(0, 4))
+        ttk.Button(bar, text="Compute resonant frequencies", command=self._run).pack(side="left")
+        ttk.Button(bar, text="Export CSV...", command=self._export).pack(side="left", padx=6)
+        self.status = ttk.Label(bar, foreground="#444")
+        self.status.pack(side="left", padx=10)
+
+        table_wrap = ttk.Frame(self)
+        table_wrap.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        self.table = ttk.Treeview(table_wrap, show="headings", height=8)
+        xscroll = ttk.Scrollbar(table_wrap, orient="horizontal", command=self.table.xview)
+        self.table.configure(xscrollcommand=xscroll.set)
+        self.table.pack(side="top", fill="both", expand=True)
+        xscroll.pack(side="bottom", fill="x")
+
+        # The table carries BOTH the raw capacitances and a primary-referred
+        # version of each. Referral secondary->primary is C' = C*(Ns/Np)^2 =
+        # C/n^2 (n=Np/Ns); C_P is already a primary-side quantity, so its
+        # referred value equals the raw one.
+        self.primary_view = None  # [(cap label, C referred (file unit), None)]
+        self.primary_frame = ttk.LabelFrame(
+            self, text="Primary referral (the '->prim' columns above)")
+        self.primary_frame.pack(fill="x", padx=10, pady=(0, 10))
+        self.primary_readout = ttk.Label(self.primary_frame, justify="left", font="TkFixedFont")
+        self.primary_readout.pack(anchor="w", padx=8, pady=6)
+
+    def _row(self, parent, r, label, path_var, key_var, unit_var, units):
+        ttk.Label(parent, text=label, width=16).grid(row=r, column=0, sticky="w", padx=6, pady=3)
+        ttk.Entry(parent, textvariable=path_var).grid(row=r, column=1, sticky="we", padx=4)
+        ttk.Button(parent, text="Browse...", width=9,
+                   command=lambda: self._browse(path_var)).grid(row=r, column=2, padx=2)
+        combo = ttk.Combobox(parent, textvariable=key_var, width=16, state="readonly",
+                             values=["(first in file)"])
+        combo.grid(row=r, column=3, padx=4)
+        ttk.Combobox(parent, textvariable=unit_var, width=5, state="readonly",
+                     values=list(units)).grid(row=r, column=4, padx=2)
+        ttk.Button(parent, text="Read keys", width=10,
+                   command=self._load_keys).grid(row=r, column=5, padx=2)
+        return combo
+
+    def _browse(self, var):
+        path = filedialog.askopenfilename(
+            initialdir=pp.matrix_dir(),
+            filetypes=[("MAT files", "*.mat"), ("All files", "*.*")])
+        if path:
+            var.set(path)
+            self._load_keys()
+
+    def _load_keys(self):
+        from scipy.io import loadmat
+        for path_var, combo, key_var in ((self.l_path, self.l_combo, self.l_key),
+                                          (self.c_path, self.c_combo, self.c_key)):
+            try:
+                keys = [k for k in loadmat(path_var.get()) if k.startswith("f_")]
+            except Exception:  # noqa: BLE001 -- the other file may still be readable
+                continue
+            combo["values"] = ["(first in file)"] + keys
+            if key_var.get() not in combo["values"]:
+                key_var.set("(first in file)")
+
+    @staticmethod
+    def _key(var):
+        return None if var.get().startswith("(") else var.get()
+
+    def _run(self):
+        try:
+            p, s = self.primary_count.get(), self.secondary_count.get()
+            ind = traitement_inductance.summarize_inductance(
+                self.l_path.get(), p, s, freq_key=self._key(self.l_key))
+            cap = traitement_capacitance.summarize_capacitance(
+                self.c_path.get(), p, s, freq_key=self._key(self.c_key))
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("Could not compute a summary", str(exc))
+            return
+
+        l_unit, c_unit = self.l_unit.get(), self.c_unit.get()
+        l_scale, c_scale = self.UNITS[l_unit], self.UNITS[c_unit]
+
+        # Each capacitance is REFERRED TO THE PRIMARY before being used in the
+        # table: C_ps and C_S are secondary-side quantities, referred by
+        # C' = C*(Ns/Np)^2 = C/n^2 (n = Np/Ns); C_P is already a primary-side
+        # quantity, so it is left unscaled. These referred values then resonate
+        # against EVERY inductance in the table, f = 1/(2*pi*sqrt(L*C')).
+        n_inv2 = (s / p) ** 2 if p > 0 else float("nan")  # (Ns/Np)^2 = 1/n^2
+        referral = {
+            "C_primary_series": 1.0,     # C_P already on the primary
+            "C_primary_secondary": n_inv2,
+            "C_secondary_series": n_inv2,
+        }
+        # Keep the raw capacitances AND add a primary-referred version of each,
+        # so every inductance resonates against both sets of columns.
+        raw_cols = [(label, cap[key]) for key, label in self.CAPACITANCES]
+        ref_cols = [(f"{label}->prim", cap[key] * referral[key]) for key, label in self.CAPACITANCES]
+        self.cols = raw_cols + ref_cols
+        self.rows = []
+        for key, label in self.INDUCTANCES:
+            L = ind[key]
+            freqs = []
+            for _, C in self.cols:
+                product = (L * l_scale) * (C * c_scale)
+                freqs.append(1.0 / (2.0 * np.pi * np.sqrt(product)) if product > 0 else None)
+            self.rows.append((label, L, freqs))
+
+        columns = ["L", "value"] + [f"c{k}" for k in range(len(self.cols))]
+        self.table.configure(columns=columns)
+        self.table.heading("L", text="Inductance", anchor="w")
+        self.table.column("L", width=210, anchor="w")
+        self.table.heading("value", text=f"L ({l_unit})")
+        self.table.column("value", width=110, anchor="e")
+        for k, (label, C) in enumerate(self.cols):
+            self.table.heading(f"c{k}", text=f"{label} = {C:.4g} {c_unit}")
+            self.table.column(f"c{k}", width=160, anchor="e")
+        self.table.delete(*self.table.get_children())
+        for label, L, freqs in self.rows:
+            self.table.insert("", "end", values=[label, f"{L:.4f}"] + [
+                "" if f is None else f"{f:,.0f} Hz" for f in freqs])
+
+        # Context note: the '->prim' columns are the primary-referred values;
+        # every inductance row resonates against both the raw and the referred
+        # columns.
+        self.primary_view = [(label, C, None) for label, C in ref_cols]
+        if s > 0:
+            note = (f"'->prim' columns = capacitances REFERRED TO THE PRIMARY.   "
+                    f"n = Np/Ns = {p}/{s} = {p / s:.4f}   "
+                    f"referral x (Ns/Np)^2 = {n_inv2:.4f}\n"
+                    f"  C_ps    : {cap['C_primary_secondary']:.4f} -> {cap['C_primary_secondary'] * n_inv2:.4f} {c_unit}\n"
+                    f"  C_S     : {cap['C_secondary_series']:.4f} -> {cap['C_secondary_series'] * n_inv2:.4f} {c_unit}\n"
+                    f"  C_P     : {cap['C_primary_series']:.4f} {c_unit} (unchanged, already on the primary)\n"
+                    f"Every inductance row resonates against all columns; the L_P row with "
+                    f"the '->prim' columns is the resonance viewed from the primary.")
+        else:
+            note = "secondary_count = 0"
+        self.primary_readout.config(text=note)
+
+        valid = [f for _, _, freqs in self.rows for f in freqs if f is not None]
+        self.status.config(
+            text=f"{len(valid)} of {len(self.rows) * len(self.cols)} combinations resonate"
+                 + (f"; {min(valid):,.0f} .. {max(valid):,.0f} Hz" if valid else "")
+                 + (f"  ({cap['note']})" if cap.get("note") else ""))
+
+    def _export(self):
+        if self.rows is None:
+            messagebox.showinfo("Nothing to export", "Compute the table first.")
+            return
+        path = filedialog.asksaveasfilename(
+            initialdir=pp.output_dir(pp.matrix_dir()), defaultextension=".csv",
+            initialfile="resonant_frequencies.csv",
+            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            with open(path, "w", newline="") as fh:
+                w = csv.writer(fh)
+                w.writerow(["raw capacitances and their primary-referred ('->prim') versions; "
+                            "the L_P row with the '->prim' columns is the resonance viewed from the primary"])
+                w.writerow(["inductance", f"L ({self.l_unit.get()})"]
+                           + [f"f with {label} = {C:.6g} {self.c_unit.get()} (Hz)"
+                              for label, C in self.cols])
+                for label, L, freqs in self.rows:
+                    w.writerow([label, f"{L:.6g}"] + ["" if f is None else f"{f:.6g}" for f in freqs])
+        except OSError as exc:
+            messagebox.showerror("Could not write CSV", str(exc))
+            return
+        self.status.config(text=f"Exported to {path}")
+
+
+class PostProcessingFrame(ttk.Frame):
+    """Everything that derives numbers from already-saved matrices rather than
+    solving anything: no meshing, no subprocess, just file in / table out."""
+
+    def __init__(self, master):
+        super().__init__(master)
+        nb = ttk.Notebook(self)
+        nb.pack(fill="both", expand=True, padx=6, pady=6)
+        nb.add(InductancePostProcTab(nb), text="Inductance Summary")
+        nb.add(CapacitancePostProcTab(nb), text="Capacitance Summary")
+        nb.add(LCTableTab(nb), text="Inductance | Capacitance")
+        nb.add(ResonanceTab(nb), text="Resonant Frequencies")
+
+class ColabTab(ttk.Frame):
+    """Hands the NGSolve stages off to Google Colab, for solves this machine
+    cannot fit. colab_ngsolve.ipynb is SELF-CONTAINED: it clones nothing and
+    imports no project module -- the simulation code is inlined in the notebook
+    itself (generated from simulation_ngsolve.py, so it is the same physics),
+    you upload the STEP files, and the result matrices land in your Drive.
+
+    That matters because the direct sparse factorisation is what runs out of
+    memory here: capacitance and the finer inductance meshes both die with
+    'bad allocation' on 16GB once other things are open, while a Colab
+    High-RAM runtime has the headroom."""
+
+    NOTEBOOKS = (
+        ("colab_ngsolve.ipynb",
+         "CPU  -- direct sparse factorisation. The dependable one; the "
+         "factorisation is what runs out of memory, so use a High-RAM runtime."),
+        ("colab_ngsolve_gpu.ipynb",
+         "GPU  -- CuPy conjugate gradient. Far lighter on memory (no fill-in), "
+         "needs a T4 runtime. The AC path is known not to converge; DC stages only."),
+    )
+    NOTEBOOK = NOTEBOOKS[0][0]   # the one 'Show notebook in folder' reveals
+
+    def __init__(self, master):
+        super().__init__(master)
+
+        ttk.Label(self, justify="left", wraplength=620, text=(
+            "Run the NGSolve stages (capacitance, DC resistance, inductance) on "
+            "Google Colab instead of this machine. The notebook is self-contained: "
+            "no repo clone, no local imports -- it asks you to upload the STEP "
+            "file(s), runs the stage, and writes the .mat matrices to your Google "
+            "Drive. Download them into the project's matrices/ folder afterwards "
+            "and the rest of the app reads them like a local run."
+        )).pack(anchor="w", padx=10, pady=(10, 6))
+
+        steps = ttk.LabelFrame(self, text="How to use it")
+        steps.pack(fill="x", padx=10, pady=4)
+        ttk.Label(steps, justify="left", wraplength=600, text=(
+            "1.  Open Colab below, then File > Upload notebook and pick the file "
+            "shown here.\n"
+            "2.  Runtime > Change runtime type > High-RAM for the heavy solves.\n"
+            "3.  Run the cells top to bottom; upload transformer_model.step "
+            "(capacitance, DC resistance) and/or transformer_model_closed.step "
+            "(inductance) when asked, plus this project's config.py so Colab uses "
+            "your settings rather than the notebook's defaults.\n"
+            "4.  Results appear in your Drive folder; download them back here."
+        )).pack(anchor="w", padx=8, pady=6)
+
+        loc = ttk.LabelFrame(self, text="Notebook and geometry for this project")
+        loc.pack(fill="x", padx=10, pady=4)
+        self.nb_var = tk.StringVar()
+        ttk.Label(loc, textvariable=self.nb_var, justify="left",
+                  font=("Consolas", 8)).pack(anchor="w", padx=8, pady=(6, 0))
+
+        src_row = ttk.Frame(loc)
+        src_row.pack(fill="x", padx=8, pady=(6, 0))
+        ttk.Label(src_row, text="Folder to bundle", width=15).pack(side="left")
+        self.src_var = tk.StringVar()
+        ttk.Entry(src_row, textvariable=self.src_var).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Button(src_row, text="Choose...", width=9, command=self._choose_src).pack(side="left", padx=2)
+
+        row = ttk.Frame(loc)
+        row.pack(anchor="w", padx=8, pady=6)
+        ttk.Button(row, text="Create upload bundle", command=self._make_bundle).pack(side="left", padx=(0, 4))
+        ttk.Button(row, text="Open Google Colab", command=self._open_colab).pack(side="left", padx=4)
+        ttk.Button(row, text="Show notebook in folder", command=self._reveal).pack(side="left", padx=4)
+        ttk.Button(row, text="Refresh", command=self.refresh).pack(side="left", padx=4)
+
+        self.status = ttk.Label(self, justify="left", wraplength=620, foreground="#444")
+        self.status.pack(anchor="w", padx=10, pady=(2, 8))
+        self.refresh()
+
+    def notebook_path(self):
+        return os.path.join(PROJECT_DIR, self.NOTEBOOK)
+
+    def refresh(self):
+        """Points the bundle at the CURRENT project, so switching project and
+        coming back here picks up that project's own files rather than whatever
+        was selected last time."""
+        lines = []
+        for name, blurb in self.NOTEBOOKS:
+            path = os.path.join(PROJECT_DIR, name)
+            mark = "" if os.path.isfile(path) else "   (MISSING)"
+            lines.append(f"{name}{mark}\n    {blurb}")
+        self.nb_var.set("\n".join(lines))
+        self.src_var.set(pp.root() or PROJECT_DIR)
+        self.status.config(text=self._describe(self.src_var.get()))
+
+    def _choose_src(self):
+        path = filedialog.askdirectory(title="Folder to bundle for Colab",
+                                        initialdir=self.src_var.get() or PROJECT_DIR)
+        if path:
+            self.src_var.set(os.path.normpath(path))
+            self.status.config(text=self._describe(path))
+
+    @staticmethod
+    def _collect(folder):
+        """The files Colab actually needs, found anywhere under `folder` -- a
+        project keeps them in geometry/ and config/, a flat repo keeps them side
+        by side, and this handles both without asking which layout it is.
+
+        Only *.step and config.py: the notebook inlines its own simulation code,
+        so shipping .py sources would just risk Colab importing a stale copy."""
+        found = {}
+        for root, _dirs, names in os.walk(folder):
+            for n in names:
+                if n.lower().endswith(".step") or n == "config.py":
+                    found.setdefault(n, os.path.join(root, n))
+        return found
+
+    def _describe(self, folder):
+        if not folder or not os.path.isdir(folder):
+            return "Pick a folder to bundle."
+        found = self._collect(folder)
+        if not found:
+            return f"No .step or config.py found under {folder}"
+        total = sum(os.path.getsize(p) for p in found.values()) / 1e6
+        return (f"{len(found)} file(s) to bundle ({total:.1f} MB): "
+                f"{', '.join(sorted(found))}")
+
+    def _make_bundle(self):
+        """Zips those files FLAT (no directory prefixes) next to the notebook.
+        Flat because the notebook searches recursively for *.step and config.py
+        after unpacking -- keeping the tree would still work, but a flat archive
+        makes it obvious at a glance what Colab is about to receive."""
+        folder = self.src_var.get()
+        found = self._collect(folder)
+        if not found:
+            messagebox.showerror("Nothing to bundle",
+                                 f"No .step or config.py found under\n{folder}")
+            return
+        label = os.path.basename(os.path.normpath(folder)) or "project"
+        out = os.path.join(PROJECT_DIR, f"colab_upload_{label}.zip")
+        try:
+            with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+                for name, path in sorted(found.items()):
+                    z.write(path, arcname=name)
+        except OSError as exc:
+            messagebox.showerror("Could not write bundle", str(exc))
+            return
+        size = os.path.getsize(out) / 1e6
+        self.status.config(
+            text=f"Bundle ready ({size:.1f} MB): {out}\n"
+                 f"contains {', '.join(sorted(found))} -- upload this single file "
+                 f"in the notebook's step 3.")
+        try:
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(out)])
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _open_colab(self):
+        webbrowser.open("https://colab.research.google.com/")
+        self.status.config(
+            text="Colab opened in your browser -- use File > Upload notebook and pick "
+                 f"{self.NOTEBOOK} from the path above.")
+
+    def _reveal(self):
+        nb = self.notebook_path()
+        if not os.path.isfile(nb):
+            messagebox.showerror("Notebook missing", f"{nb}\n\nnot found.")
+            return
+        try:
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(nb)])
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showinfo("Notebook location", nb)
 
 
 class NGSolveSimulationsFrame(ttk.Frame):
@@ -694,12 +1637,1069 @@ class NGSolveSimulationsFrame(ttk.Frame):
                      "working preconditioner). Only the DC (f=0) baseline is confirmed "
                      "working -- expect a real sweep to error out partway through."),
         ), text="R/L Ratio (GPU)")
+        nb.add(ColabTab(nb), text="Run on Colab")
+
+
+class FemmElectrostaticFrame(ttk.Frame):
+    """femm/sim_electrostatic.py -- the FEMM 2D electrostatic solve, cut
+    from transformer_model.step with materials from config.py.
+
+    Its default voltage source is the HF Model screen's own export: that
+    screen writes every ring's ACTUAL voltage at one user-chosen instant
+    (its "Export time t (s)" field) to hf_voltages.json on every Run &
+    Plot -- a real, self-consistent snapshot of the transformer, not each
+    ring's own independent peak -- and this passes --from-hf so every ring
+    is driven at its own snapshot voltage rather than one lumped value per
+    winding.
+
+    Runs as a subprocess through the shared console, like the other heavy
+    jobs here. Note it deliberately BLOCKS at the end: pyfemm starts FEMM
+    as a child of that process, so FEMM would vanish the moment the script
+    returned -- the script waits on a prompt to hold the window open, and
+    Send Enter in the console below is what finally closes it.
+
+    Subclasses (FemmCurrentFlowFrame) reuse the whole voltage form and swap
+    the script, the texts and their own extra inputs through the class
+    attributes and the _build_extra() / _extra_args() hooks below."""
+
+    SCRIPT = "sim_electrostatic.py"
+    INTRO = ("FEMM 2D electrostatic field. Geometry is cut from the 3D STEP at "
+             "z = -col_depth/2 + 2 and every material comes from config.py's "
+             "MATERIALS, so the insulators are modelled with their real permittivity.")
+    PLOT_TEXT = "Show the |E| density plot in FEMM and keep it open"
+    RUN_TEXT = "Run FEMM electrostatic solve"
+    OUT_LABEL = "Save .fee/.res to"
+
+    def __init__(self, master, runner):
+        super().__init__(master)
+        self.runner = runner
+
+        ttk.Label(self, justify="left", wraplength=620, text=self.INTRO
+                  ).pack(anchor="w", padx=10, pady=(10, 6))
+
+        src = ttk.LabelFrame(self, text="Ring voltages")
+        src.pack(fill="x", padx=10, pady=4)
+        self.mode = tk.StringVar(value="hf")
+        ttk.Radiobutton(src, text="Per-ring, from the HF Model screen's voltage snapshot",
+                        variable=self.mode, value="hf",
+                        command=self._sync).pack(anchor="w", padx=6, pady=(4, 0))
+        self.hf_status = ttk.Label(src, justify="left", wraplength=600, foreground="#444")
+        self.hf_status.pack(anchor="w", padx=26)
+        ttk.Button(src, text="Refresh", command=self._refresh_hf).pack(anchor="w", padx=26, pady=(2, 4))
+
+        # Common-mode offset per winding, added ON TOP of the snapshot's own
+        # per-ring voltages -- turn-to-turn differences within a winding are
+        # untouched, only each winding's level relative to the other (and to
+        # the core) moves. Only meaningful for the per-ring source, so it
+        # follows the mode like the uniform fields do.
+        shift = ttk.Frame(src)
+        shift.pack(anchor="w", padx=26, pady=(0, 6))
+        self.shift_p = tk.DoubleVar(value=0.0)
+        self.shift_s = tk.DoubleVar(value=0.0)
+        ttk.Label(shift, text="shift primary (V)", width=17).grid(row=0, column=0, sticky="w")
+        self.shift_p_entry = ttk.Entry(shift, textvariable=self.shift_p, width=10)
+        self.shift_p_entry.grid(row=0, column=1, padx=4, pady=1)
+        ttk.Label(shift, text="shift secondary (V)", width=17).grid(row=1, column=0, sticky="w")
+        self.shift_s_entry = ttk.Entry(shift, textvariable=self.shift_s, width=10)
+        self.shift_s_entry.grid(row=1, column=1, padx=4, pady=1)
+        ttk.Label(shift, justify="left", wraplength=420, foreground="#666", text=(
+            "Added to every ring of that winding on top of the snapshot. Leaves "
+            "turn-to-turn stress within a winding unchanged; moves winding-to-winding "
+            "and winding-to-core stress."
+        )).grid(row=2, column=0, columnspan=2, sticky="w", pady=(2, 0))
+
+        ttk.Radiobutton(src, text="Uniform: one voltage for the whole primary, one for the secondary",
+                        variable=self.mode, value="uniform",
+                        command=self._sync).pack(anchor="w", padx=6)
+        form = ttk.Frame(src)
+        form.pack(anchor="w", padx=26, pady=(2, 8))
+        self.vp = tk.DoubleVar(value=1000.0)
+        self.vs = tk.DoubleVar(value=0.0)
+        ttk.Label(form, text="primary (V)", width=12).grid(row=0, column=0, sticky="w")
+        self.vp_entry = ttk.Entry(form, textvariable=self.vp, width=10)
+        self.vp_entry.grid(row=0, column=1, padx=4)
+        ttk.Label(form, text="secondary (V)", width=12).grid(row=1, column=0, sticky="w")
+        self.vs_entry = ttk.Entry(form, textvariable=self.vs, width=10)
+        self.vs_entry.grid(row=1, column=1, padx=4)
+
+        # Linear: each winding's voltage has TWO components -- an offset,
+        # constant on every ring, and an applied voltage distributed evenly
+        # over the turns (V/N per turn) from the chosen end ring:
+        #   V(ring k-th from start) = offset + applied * k / N
+        ttk.Radiobutton(src, text="Linear: offset (same on every ring) + applied voltage "
+                                  "distributed evenly over the turns",
+                        variable=self.mode, value="linear",
+                        command=self._sync).pack(anchor="w", padx=6)
+        lin = ttk.Frame(src)
+        lin.pack(anchor="w", padx=26, pady=(2, 8))
+        n_p = int(getattr(config, "primary_n_turns_total", 0))
+        n_s = int(getattr(config, "secondary_n_turns_total", 0))
+        self.start_choices = {
+            "primary": {"first ring (ringp1)": "first", f"last ring (ringp{n_p})": "last"},
+            "secondary": {"first ring (rings1)": "first", f"last ring (rings{n_s})": "last"}}
+        for c, text in enumerate(("", "offset (V)", "applied voltage (V)", "starts from")):
+            ttk.Label(lin, text=text).grid(row=0, column=c, sticky="w", padx=4)
+        self.lin = {}
+        self.lin_widgets = []
+        for r, (kind, applied) in enumerate((("primary", 1000.0), ("secondary", 0.0)), start=1):
+            v = {"offset": tk.DoubleVar(value=0.0), "applied": tk.DoubleVar(value=applied),
+                 "start": tk.StringVar(value=next(iter(self.start_choices[kind])))}
+            ttk.Label(lin, text=kind, width=10).grid(row=r, column=0, sticky="w", padx=4)
+            e1 = ttk.Entry(lin, textvariable=v["offset"], width=10)
+            e1.grid(row=r, column=1, padx=4, pady=1, sticky="w")
+            e2 = ttk.Entry(lin, textvariable=v["applied"], width=10)
+            e2.grid(row=r, column=2, padx=4, pady=1, sticky="w")
+            box = ttk.Combobox(lin, textvariable=v["start"], width=20, state="readonly",
+                               values=list(self.start_choices[kind]))
+            box.grid(row=r, column=3, padx=4, pady=1, sticky="w")
+            self.lin[kind] = v
+            self.lin_widgets += [(e1, "normal"), (e2, "normal"), (box, "readonly")]
+        ttk.Label(lin, justify="left", wraplength=520, foreground="#666", text=(
+            "V(ring) = offset + applied x k/N, k = 1 for the start ring ... N for the ring at "
+            "the other end: the start ring sits at offset + applied/N, the far end at "
+            "offset + applied. The offset is NOT divided."
+        )).grid(row=3, column=0, columnspan=4, sticky="w", padx=4, pady=(2, 0))
+
+        opts = ttk.LabelFrame(self, text="Options")
+        opts.pack(fill="x", padx=10, pady=4)
+        self.vcore = tk.DoubleVar(value=0.0)
+        row = ttk.Frame(opts)
+        row.pack(anchor="w", padx=6, pady=4)
+        ttk.Label(row, text="core voltage (V)", width=16).grid(row=0, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.vcore, width=10).grid(row=0, column=1, padx=4)
+        self.show_plot = tk.BooleanVar(value=True)
+        ttk.Checkbutton(opts, text=self.PLOT_TEXT,
+                        variable=self.show_plot).pack(anchor="w", padx=6, pady=(0, 6))
+        self.opts = opts
+        self._build_extra()
+
+        ttk.Button(self, text=self.RUN_TEXT, command=self._run).pack(anchor="w", padx=10, pady=8)
+        self.out_dir = OutputDirRow(self, pp.femm_dir, label=self.OUT_LABEL)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 8))
+
+        ttk.Label(self, justify="left", wraplength=620, foreground="#666", text=(
+            "While FEMM is open the script waits -- pyfemm runs FEMM as its child, so "
+            "the window would close with it otherwise. Press Send Enter in the console "
+            "below when you're done looking at the plot."
+        )).pack(anchor="w", padx=10)
+
+        self._refresh_hf()
+        self._sync()
+
+    def _sync(self):
+        mode = self.mode.get()
+        # Each mode's own fields are live, the others greyed out.
+        state = "normal" if mode == "uniform" else "disabled"
+        self.vp_entry.configure(state=state)
+        self.vs_entry.configure(state=state)
+        shift_state = "normal" if mode == "hf" else "disabled"
+        self.shift_p_entry.configure(state=shift_state)
+        self.shift_s_entry.configure(state=shift_state)
+        for widget, on in self.lin_widgets:
+            widget.configure(state=on if mode == "linear" else "disabled")
+
+    def _refresh_hf(self):
+        """Reports what the HF screen last exported, so it's obvious which
+        excitation (and which instant) these voltages came from rather
+        than having to trust that the right run happened."""
+        path = hf_ui.HF_VOLTAGES_PATH
+        if not os.path.exists(path):
+            self.hf_status.config(
+                text="No export yet -- run the HF Model screen's Time Waveforms tab first.")
+            return
+        try:
+            with open(path) as f:
+                payload = json.load(f)
+            voltages = payload["voltages"]
+            exc = payload.get("excitation", {})
+            vals = list(voltages.values())
+            self.hf_status.config(
+                text=f"{len(voltages)} turns at t={payload.get('time_s', '?')} s, "
+                     f"{min(vals):.0f} .. {max(vals):.0f} V   "
+                     f"(A={exc.get('amplitude_V')} V, T={exc.get('period_s')} s, "
+                     f"{_fmt_pair(exc.get('num_harmonics'))} harmonics, "
+                     f"nodes={exc.get('nodes')})")
+        except Exception as exc:  # noqa: BLE001
+            self.hf_status.config(text=f"Could not read {os.path.basename(path)}: {exc}")
+
+    def _build_extra(self):
+        """Hook: subclasses add their own inputs here (below Options)."""
+
+    def _extra_args(self):
+        """Hook: extra command-line arguments; None aborts the run."""
+        return []
+
+    def _uses_winding_voltages(self):
+        """Hook: False when no winding is driven, so the voltage source
+        (snapshot or uniform fields) is not passed nor required."""
+        return True
+
+    def _run(self):
+        try:
+            extra = self._extra_args()
+        except (tk.TclError, ValueError) as exc:
+            messagebox.showerror("Invalid input", str(exc))
+            return
+        if extra is None:
+            return
+        cmd = [sys.executable, "-u", os.path.join("femm", self.SCRIPT),
+               "--vcore", str(self.vcore.get())] + extra
+        if not self._uses_winding_voltages():
+            pass  # no winding is driven: neither the snapshot nor V fields matter
+        elif self.mode.get() == "hf":
+            if not os.path.exists(hf_ui.HF_VOLTAGES_PATH):
+                messagebox.showinfo(
+                    "No voltage snapshot",
+                    "Run the HF Model screen's Time Waveforms tab first -- it exports the "
+                    "per-turn voltage snapshot this mode uses.")
+                return
+            cmd.append("--from-hf")
+            if self.shift_p.get():
+                cmd += ["--shift-primary", str(self.shift_p.get())]
+            if self.shift_s.get():
+                cmd += ["--shift-secondary", str(self.shift_s.get())]
+        elif self.mode.get() == "linear":
+            # applied -> --vp/--vs (divided over the turns), offset -> --shift-*
+            # (added to every ring as is).
+            p, s = self.lin["primary"], self.lin["secondary"]
+            cmd += ["--linear", "--vp", str(p["applied"].get()), "--vs", str(s["applied"].get()),
+                    "--shift-primary", str(p["offset"].get()),
+                    "--shift-secondary", str(s["offset"].get())]
+            for kind in ("primary", "secondary"):
+                start = self.start_choices[kind].get(self.lin[kind]["start"].get(), "first")
+                cmd += [f"--start-{kind}", start]
+        else:
+            cmd += ["--vp", str(self.vp.get()), "--vs", str(self.vs.get())]
+        if not self.show_plot.get():
+            # Nothing to look at, so don't hold the console waiting.
+            cmd += ["--no-plot", "--close"]
+        self.runner.run(cmd, cwd=PROJECT_DIR, label=f"femm/{self.SCRIPT}",
+                         env_extra=self.out_dir.env())
+
+
+class FemmCurrentFlowFrame(FemmElectrostaticFrame):
+    """femm/sim_current_flow.py -- FEMM 2D CURRENT FLOW solve with the very
+    same geometry, materials and voltage sources as the Electrostatic tab
+    (this class inherits that whole form), every region at conductivity
+    sigma_other (0 by default) and the solve at `frequency` (0 Hz by
+    default), plus optional shield layers per winding: a layer inside the
+    primary-secondary insulation on that winding's face and one of the same
+    thickness on the winding's other side (inner side of the primary, outer
+    side of the secondary). The geometry itself is never changed."""
+
+    SCRIPT = "sim_current_flow.py"
+    INTRO = ("FEMM 2D current flow, same cut, materials and voltages as the Electrostatic "
+             "tab. Every region has the conductivity below (0 = insulating), solved at the "
+             "frequency below (0 Hz = DC). Optional shield layers: the geometry is kept as it "
+             "is, each layer takes the given thickness, conductivity and permittivity.")
+    PLOT_TEXT = "Show the density plot chosen below in FEMM and keep it open"
+    RUN_TEXT = "Run FEMM current flow solve"
+    OUT_LABEL = "Save .fec/.anc to"
+
+    def _build_extra(self):
+        row = ttk.Frame(self.opts)
+        row.pack(anchor="w", padx=6, pady=(0, 6))
+        self.freq = tk.DoubleVar(value=0.0)
+        self.sigma_other = tk.DoubleVar(value=0.0)
+        self.plot = tk.StringVar(value="|J| current density")
+        ttk.Label(row, text="frequency (Hz)", width=24).grid(row=0, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.freq, width=12).grid(row=0, column=1, padx=4, pady=1)
+        ttk.Label(row, text="conductivity of all regions (S/m)", width=30).grid(row=1, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.sigma_other, width=12).grid(row=1, column=1, padx=4, pady=1)
+        ttk.Label(row, text="density plot", width=24).grid(row=2, column=0, sticky="w")
+        ttk.Combobox(row, textvariable=self.plot, width=20, state="readonly",
+                     values=list(self.PLOTS)).grid(row=2, column=1, padx=4, pady=1, sticky="w")
+
+        # Cut plane: the usual front view, or a top view (plane y = const,
+        # perpendicular to the column) of the same 3D model.
+        self.view = tk.StringVar(value=next(iter(self.VIEWS)))
+        self.cut_y = tk.StringVar(value="")
+        self.depth = tk.StringVar(value="")
+        ttk.Label(row, text="cut plane", width=24).grid(row=3, column=0, sticky="w")
+        ttk.Combobox(row, textvariable=self.view, width=44, state="readonly",
+                     values=list(self.VIEWS)).grid(row=3, column=1, columnspan=3, padx=4, pady=1,
+                                                   sticky="w")
+        ttk.Label(row, text="top view: cut at y (mm)", width=24).grid(row=4, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.cut_y, width=12).grid(row=4, column=1, padx=4, pady=1,
+                                                               sticky="w")
+        ttk.Label(row, text="empty = middle of the windings, on a primary + secondary turn",
+                  foreground="#666").grid(row=4, column=2, sticky="w")
+        ttk.Label(row, text="depth (mm)", width=24).grid(row=5, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.depth, width=12).grid(row=5, column=1, padx=4, pady=1,
+                                                               sticky="w")
+        ttk.Label(row, text="empty = col_depth (front) / 1 mm (top, per mm of height)",
+                  foreground="#666").grid(row=5, column=2, sticky="w")
+        # Top view: where a shield layer's voltage is imposed on its ring.
+        self.contacts = tk.StringVar(value="1")
+        self.contact_angle = tk.DoubleVar(value=90.0)
+        ttk.Label(row, text="top view: shield V contacts", width=24).grid(row=6, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.contacts, width=12).grid(row=6, column=1, padx=4, pady=1,
+                                                                  sticky="w")
+        ttk.Label(row, text="number of points, evenly spaced around the ring (0 = whole layer)",
+                  foreground="#666").grid(row=6, column=2, sticky="w")
+        ttk.Label(row, text="top view: first contact (deg)", width=24).grid(row=7, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.contact_angle, width=12).grid(row=7, column=1, padx=4,
+                                                                       pady=1, sticky="w")
+        ttk.Label(row, text="angle at the column centre, from +x towards +z (90 = +z side)",
+                  foreground="#666").grid(row=7, column=2, sticky="w")
+        self.compare_contacts = tk.StringVar(value="")
+        ttk.Label(row, text="top view: compare contacts", width=24).grid(row=8, column=0, sticky="w")
+        ttk.Entry(row, textvariable=self.compare_contacts, width=12).grid(row=8, column=1, padx=4,
+                                                                          pady=1, sticky="w")
+        ttk.Label(row, text="e.g. 1,4: one solve per count, potential along each shield layer "
+                            "overlaid in one graph (empty = single solve)",
+                  foreground="#666").grid(row=8, column=2, sticky="w")
+        ttk.Label(self.opts, justify="left", wraplength=600, foreground="#b06000", text=(
+            "At 0 Hz with every conductivity 0, nothing fixes the potential of the "
+            "insulators or of a floating shield and FEMM answers \"Couldn't solve the "
+            "problem\". If so, give a frequency > 0 or a small conductivity."
+        )).pack(anchor="w", padx=6, pady=(0, 6))
+
+        wb = ttk.LabelFrame(self, text="Windings not connected to a potential (floating)")
+        wb.pack(fill="x", padx=10, pady=4)
+        self.float_p = tk.BooleanVar(value=False)
+        self.float_s = tk.BooleanVar(value=False)
+        self.float_mode = tk.StringVar(value="each ring on its own")
+        ttk.Checkbutton(wb, text="Primary rings (ringp) floating", variable=self.float_p
+                        ).grid(row=0, column=0, sticky="w", padx=6, pady=(4, 0))
+        ttk.Checkbutton(wb, text="Secondary rings (rings) floating", variable=self.float_s
+                        ).grid(row=0, column=1, sticky="w", padx=6, pady=(4, 0))
+        ttk.Label(wb, text="floating as").grid(row=1, column=0, sticky="e", padx=6, pady=2)
+        ttk.Combobox(wb, textvariable=self.float_mode, width=26, state="readonly",
+                     values=list(self.FLOAT_MODES)).grid(row=1, column=1, sticky="w", padx=6, pady=2)
+        ttk.Label(wb, justify="left", wraplength=620, foreground="#666", text=(
+            "A floating winding ignores the voltages above: its rings carry no imposed "
+            "potential and zero net current, and the solve finds the potential they take. "
+            "'each ring on its own' = every turn floats independently; 'whole winding as one' "
+            "= all turns of that winding share one floating potential."
+        )).grid(row=2, column=0, columnspan=2, sticky="w", padx=6, pady=(0, 4))
+
+        box = ttk.LabelFrame(self, text="Shield layers (geometry unchanged)")
+        box.pack(fill="x", padx=10, pady=4)
+        ttk.Label(box, justify="left", wraplength=620, foreground="#666", text=(
+            "Primary: one layer inside the primary-secondary insulation on the primary's "
+            "face + one on the primary's inner side. Secondary: one layer inside the "
+            "insulation on the secondary's face + one on the secondary's outer side. Each "
+            "layer spans its own winding's height. Its distance to the winding's copper can "
+            "be set below; empty = the winding's clearance to the insulation's face (gap "
+            "layer on that face, inner/outer layer mirrored at the same distance)."
+        )).grid(row=0, column=0, columnspan=8, sticky="w", padx=6, pady=(4, 2))
+        self.shields = {}
+        for k, (kind, label, other) in enumerate((("primary", "Primary shield", "inner"),
+                                                  ("secondary", "Secondary shield", "outer"))):
+            r = 1 + 3 * k
+            v = {"on": tk.BooleanVar(value=False), "t": tk.DoubleVar(value=0.2),
+                 "sigma": tk.DoubleVar(value=1e3), "eps": tk.DoubleVar(value=1.0),
+                 # Voltage on each layer's top edge; text so it can be left
+                 # empty (= floating layer).
+                 "v_gap": tk.StringVar(value="0"), f"v_{other}": tk.StringVar(value="0"),
+                 # Distance layer <-> winding copper; empty = default clearance.
+                 "d_gap": tk.StringVar(value=""), f"d_{other}": tk.StringVar(value=""),
+                 "other": other}
+            ttk.Checkbutton(box, text=label, variable=v["on"]).grid(
+                row=r, column=0, sticky="w", padx=6, pady=(4, 0))
+            for c, (key, text) in enumerate((("t", "thickness (mm)"),
+                                             ("sigma", "conductivity (S/m)"),
+                                             ("eps", "eps_r"))):
+                ttk.Label(box, text=text).grid(row=r, column=1 + 2 * c, sticky="e", padx=(8, 2))
+                ttk.Entry(box, textvariable=v[key], width=10).grid(row=r, column=2 + 2 * c, padx=2)
+            for c, (key, text) in enumerate((("v_gap", "V top, gap layer"),
+                                             (f"v_{other}", f"V top, {other} layer"))):
+                ttk.Label(box, text=text).grid(row=r + 1, column=1 + 2 * c, sticky="e", padx=(8, 2))
+                ttk.Entry(box, textvariable=v[key], width=10).grid(row=r + 1, column=2 + 2 * c,
+                                                                   padx=2, pady=(0, 2))
+            for c, (key, text) in enumerate((("d_gap", "distance to winding, gap layer (mm)"),
+                                             (f"d_{other}", f"distance to winding, {other} layer (mm)"))):
+                ttk.Label(box, text=text).grid(row=r + 2, column=1 + 2 * c, sticky="e", padx=(8, 2))
+                ttk.Entry(box, textvariable=v[key], width=10).grid(row=r + 2, column=2 + 2 * c,
+                                                                   padx=2, pady=(0, 4))
+            self.shields[kind] = v
+        ttk.Label(box, justify="left", foreground="#666", text=(
+            "V top = voltage imposed on the layer's top edge (top view: at the contact points "
+            "set above, or the whole ring); leave empty for a floating layer. Distance: from the "
+            "winding's copper; empty = default."
+        )).grid(row=7, column=0, columnspan=8, sticky="w", padx=6, pady=(0, 4))
+
+    PLOTS = {"|J| current density": "J", "|V| potential": "V", "|E| field": "E"}
+    FLOAT_MODES = {"each ring on its own": "turn", "whole winding as one": "winding"}
+    VIEWS = {"front view (plane z = const, as before)": "front",
+             "top view (plane y = const, through the windings)": "top"}
+
+    def _uses_winding_voltages(self):
+        return not (self.float_p.get() and self.float_s.get())
+
+    def _extra_args(self):
+        args = ["--freq", str(self.freq.get()), "--sigma-other", str(self.sigma_other.get()),
+                "--plot", self.PLOTS.get(self.plot.get(), "J")]
+        if self.float_p.get():
+            args.append("--float-primary")
+        if self.float_s.get():
+            args.append("--float-secondary")
+        if self.float_p.get() or self.float_s.get():
+            args += ["--float-mode", self.FLOAT_MODES.get(self.float_mode.get(), "turn")]
+        view = self.VIEWS.get(self.view.get(), "front")
+        if view == "top":
+            args += ["--view", "top"]
+            text = self.cut_y.get().strip()
+            if text:
+                try:
+                    args += ["--cut-y", str(float(text))]
+                except ValueError:
+                    raise ValueError(f"cut y: '{text}' is not a number (leave it empty for "
+                                     "the automatic position).") from None
+            text = self.contacts.get().strip()
+            try:
+                contacts = int(text)
+            except ValueError:
+                contacts = -1
+            if contacts < 0:
+                raise ValueError(f"shield V contacts: '{text}' must be a whole number >= 0 "
+                                 "(0 = whole layer).")
+            args += ["--contacts", str(contacts), "--contact-angle", str(self.contact_angle.get())]
+            text = self.compare_contacts.get().strip()
+            if text:
+                try:
+                    counts = [int(c) for c in text.replace(";", ",").split(",") if c.strip()]
+                except ValueError:
+                    counts = []
+                if not counts or min(counts) < 0:
+                    raise ValueError(f"compare contacts: '{text}' must be whole numbers >= 0 "
+                                     "separated by commas, e.g. 1,4.")
+                args += ["--compare-contacts", ",".join(map(str, counts))]
+        text = self.depth.get().strip()
+        if text:
+            try:
+                depth = float(text)
+            except ValueError:
+                depth = -1.0
+            if depth <= 0:
+                raise ValueError(f"depth: '{text}' must be a number > 0 (or empty).")
+            args += ["--depth", str(depth)]
+        for kind, v in self.shields.items():
+            if not v["on"].get():
+                continue
+            t, sigma, eps = v["t"].get(), v["sigma"].get(), v["eps"].get()
+            if t <= 0 or sigma < 0 or eps <= 0:
+                raise ValueError(f"{kind} shield: thickness must be > 0, conductivity >= 0 "
+                                 "and eps_r > 0.")
+            args += [f"--shield-{kind}", str(t), str(sigma), str(eps)]
+            for where in ("gap", v["other"]):
+                text = v[f"v_{where}"].get().strip()
+                if not text:
+                    continue  # floating layer
+                try:
+                    volts = float(text)
+                except ValueError:
+                    raise ValueError(f"{kind} shield, {where} layer: '{text}' is not a voltage "
+                                     "(leave it empty for a floating layer).") from None
+                args += [f"--v-{kind}-{where}", str(volts)]
+            args += self._distance_args(kind, v)
+        return args
+
+    @staticmethod
+    def _distance_args(kind, v):
+        """--d-<kind>-<where> for every distance field filled in (empty =
+        default clearance) -- shared by the current-flow and magnetic runs."""
+        args = []
+        for where in ("gap", v["other"]):
+            text = v[f"d_{where}"].get().strip()
+            if not text:
+                continue  # default clearance
+            try:
+                dist = float(text)
+            except ValueError:
+                dist = -1.0
+            if dist < 0:
+                raise ValueError(f"{kind} shield, {where} layer: distance '{text}' must be a "
+                                 "number >= 0 mm (leave it empty for the default).")
+            args += [f"--d-{kind}-{where}", str(dist)]
+        return args
+
+    # ------------------------------------------------------------------
+    # Magnetic solve (front view) with the SAME shield layers
+    # ------------------------------------------------------------------
+    def __init__(self, master, runner):
+        super().__init__(master, runner)
+        n1 = int(getattr(config, "primary_n_turns_total", 1)) or 1
+        n2 = int(getattr(config, "secondary_n_turns_total", 1)) or 1
+        mag = ttk.LabelFrame(self, text="Magnetic simulation (front view) with the shield layers above")
+        mag.pack(fill="x", padx=10, pady=(10, 4))
+        ttk.Label(mag, justify="left", wraplength=640, foreground="#666", text=(
+            "FEMM time-harmonic magnetics on the front-view cut, with exactly the shield layers "
+            "set above (on/off, thickness, conductivity, distances to the winding); their "
+            "permeability is set here. Primary and secondary are driven with the currents below "
+            "(peak amplitude, phase). Shield faces are open foils (zero net current each), so "
+            "only eddy currents flow in them. The voltages, eps_r, conductivity of all regions "
+            "and cut-plane settings above do not apply to this solve."
+        )).grid(row=0, column=0, columnspan=6, sticky="w", padx=6, pady=(4, 4))
+        self.mag = {
+            "ip": tk.DoubleVar(value=1.0), "ip_phase": tk.DoubleVar(value=0.0),
+            "is": tk.DoubleVar(value=round(n1 / n2, 6)), "is_phase": tk.DoubleVar(value=180.0),
+            "freq": tk.DoubleVar(value=100e3),
+            "mu_primary": tk.DoubleVar(value=1.0), "mu_secondary": tk.DoubleVar(value=1.0),
+            "core_losses": tk.BooleanVar(value=False), "compare": tk.BooleanVar(value=True),
+            "plot": tk.StringVar(value="|B| flux density"),
+            "ring_circuits": tk.BooleanVar(value=False),
+            "axi": tk.BooleanVar(value=True),
+            "outer_bc": tk.StringVar(value=next(iter(self.OUTER_BCS))),
+            "shield_mode": tk.StringVar(value=next(iter(self.SHIELD_MODES))),
+        }
+        grid = (
+            (1, "primary current, peak (A)", "ip", "phase (deg)", "ip_phase"),
+            (2, "secondary current, peak (A)", "is", "phase (deg)", "is_phase"),
+            (3, "frequency (Hz)", "freq", None, None),
+            (4, "mu_r, primary shield", "mu_primary", "mu_r, secondary shield", "mu_secondary"),
+        )
+        for row, l1, k1, l2, k2 in grid:
+            ttk.Label(mag, text=l1, width=26).grid(row=row, column=0, sticky="w", padx=6)
+            ttk.Entry(mag, textvariable=self.mag[k1], width=12).grid(row=row, column=1, padx=4, pady=1)
+            if l2:
+                ttk.Label(mag, text=l2).grid(row=row, column=2, sticky="e", padx=(10, 2))
+                ttk.Entry(mag, textvariable=self.mag[k2], width=10).grid(row=row, column=3, padx=4)
+        ttk.Label(mag, foreground="#666", text=(
+            f"default secondary = ampere-turn balance: N1/N2 = {n1}/{n2} at 180 deg")
+        ).grid(row=2, column=4, columnspan=2, sticky="w", padx=6)
+        ttk.Checkbutton(mag, text="core losses (config sigma_ac)", variable=self.mag["core_losses"]
+                        ).grid(row=5, column=0, columnspan=2, sticky="w", padx=6, pady=(4, 0))
+        ttk.Checkbutton(mag, text="also solve WITHOUT the shields and show the difference",
+                        variable=self.mag["compare"]).grid(row=5, column=2, columnspan=4, sticky="w",
+                                                           pady=(4, 0))
+        ttk.Label(mag, text="density plot", width=26).grid(row=6, column=0, sticky="w", padx=6)
+        ttk.Combobox(mag, textvariable=self.mag["plot"], width=20, state="readonly",
+                     values=list(self.MAG_PLOTS)).grid(row=6, column=1, columnspan=2, sticky="w",
+                                                       padx=4, pady=2)
+        ttk.Checkbutton(mag, text="one circuit per ring (ringp1.., rings1..: each turn's V and flux)",
+                        variable=self.mag["ring_circuits"]).grid(row=7, column=0, columnspan=3,
+                                                                 sticky="w", padx=6, pady=(4, 0))
+        ttk.Checkbutton(mag, text="axisymmetric about the column axis",
+                        variable=self.mag["axi"]).grid(row=7, column=3, columnspan=3, sticky="w",
+                                                       pady=(4, 0))
+        ttk.Label(mag, text="axi: outer side of domain", width=26).grid(row=12, column=0, sticky="w",
+                                                                         padx=6)
+        ttk.Combobox(mag, textvariable=self.mag["outer_bc"], width=44, state="readonly",
+                     values=list(self.OUTER_BCS)).grid(row=12, column=1, columnspan=4, sticky="w",
+                                                       padx=4, pady=2)
+        ttk.Label(mag, justify="left", wraplength=640, foreground="#666", text=(
+            "Axisymmetric = column only, domain limited in height to the column; its top and "
+            "bottom ends are ideal iron (Neumann: the flux leaves the column at right angles)."
+        )).grid(row=13, column=0, columnspan=6, sticky="w", padx=6, pady=(0, 4))
+        ttk.Label(mag, text="shield layers", width=26).grid(row=8, column=0, sticky="w", padx=6)
+        ttk.Combobox(mag, textvariable=self.mag["shield_mode"], width=44, state="readonly",
+                     values=list(self.SHIELD_MODES)).grid(row=8, column=1, columnspan=4, sticky="w",
+                                                          padx=4, pady=2)
+        ttk.Label(mag, justify="left", wraplength=640, foreground="#666", text=(
+            "Each shield layer is ONE circuit holding both its faces (left and right of the "
+            "column = the same foil), 0 A. Open: series circuit, faces +1/-1 turn -> no net "
+            "current in either face, FEMM gives the voltage across the slit. Short-circuited: "
+            "parallel circuit -> same voltage gradient on both faces (no EMF round the loop) and "
+            "opposite currents, i.e. a closed loop carrying the induced loop current."
+        )).grid(row=9, column=0, columnspan=6, sticky="w", padx=6, pady=(0, 4))
+        ttk.Button(mag, text="Run FEMM magnetic solve", command=self._run_magnetic
+                   ).grid(row=14, column=0, columnspan=2, sticky="w", padx=6, pady=(4, 8))
+        self.mag_out_dir = OutputDirRow(mag, pp.femm_dir, label="Save .fem/.ans to")
+        self.mag_out_dir.grid(row=15, column=0, columnspan=6, sticky="we", padx=6, pady=(0, 6))
+
+    MAG_PLOTS = {"|B| flux density": "B", "|J| current density": "J"}
+    OUTER_BCS = {"A = 0 (no outer iron, flux returns through the air)": "dirichlet",
+                 "ideal iron (Neumann, ideal outer column)": "neumann"}
+    SHIELD_MODES = {"open (slit foil, no loop current)": "open",
+                    "short-circuited (closed loop, loop current flows)": "shorted"}
+
+    def _magnetic_args(self):
+        m = self.mag
+        freq = m["freq"].get()
+        if freq < 0:
+            raise ValueError("frequency must be >= 0 Hz.")
+        args = ["--ip", str(m["ip"].get()), "--ip-phase", str(m["ip_phase"].get()),
+                "--is", str(m["is"].get()), "--is-phase", str(m["is_phase"].get()),
+                "--freq", str(freq), "--plot", self.MAG_PLOTS.get(m["plot"].get(), "B")]
+        any_shield = False
+        for kind, v in self.shields.items():
+            if not v["on"].get():
+                continue
+            t, sigma, mu = v["t"].get(), v["sigma"].get(), m[f"mu_{kind}"].get()
+            if t <= 0 or sigma < 0 or mu <= 0:
+                raise ValueError(f"{kind} shield: thickness must be > 0, conductivity >= 0 "
+                                 "and mu_r > 0.")
+            args += [f"--shield-{kind}", str(t), str(sigma), str(mu)]
+            args += self._distance_args(kind, v)
+            any_shield = True
+        if m["core_losses"].get():
+            args.append("--core-losses")
+        if m["ring_circuits"].get():
+            args.append("--ring-circuits")
+        if m["axi"].get():
+            args += ["--axi", "--outer-bc", self.OUTER_BCS.get(m["outer_bc"].get(), "dirichlet")]
+        args += ["--shield-mode", self.SHIELD_MODES.get(m["shield_mode"].get(), "open")]
+        if m["compare"].get() and any_shield:
+            args.append("--compare")
+        if not self.show_plot.get():
+            args += ["--no-plot", "--close"]
+        return args
+
+    def _run_magnetic(self):
+        try:
+            args = self._magnetic_args()
+        except (tk.TclError, ValueError) as exc:
+            messagebox.showerror("Invalid input", str(exc))
+            return
+        cmd = [sys.executable, "-u", os.path.join("femm", "sim_magnetic_shield.py")] + args
+        self.runner.run(cmd, cwd=PROJECT_DIR, label="femm/sim_magnetic_shield.py",
+                        env_extra=self.mag_out_dir.env())
+
+
+class FemmLitzRatioFrame(ttk.Frame):
+    """femm/sim_litz_ratio.py -- FEMM 2D MAGNETIC AC/DC resistance and
+    inductance ratio sweep for the WHOLE primary and secondary winding
+    (every turn, each winding injected SEPARATELY: 1 A in one, 0 A in
+    the other, two solves per frequency), cut from the same 3D
+    STEP model the Electrostatic tab uses, with Litz-wire windings and a
+    laminated core (FEMM in-plane lamination from config.py; lossless unless
+    "Include core losses"). Combined injection (default, load condition) gives
+    R_ratio only; separate injection gives complex R and L per winding.
+
+    Runs as a subprocess through the shared console, like the other heavy
+    jobs here -- a full sweep (config.sim_frequencies, 19 points by
+    default) takes several minutes. The script pauses once, after the
+    geometry is built and before the sweep starts, for a confirmation
+    gate: press Send Enter in the console below to let it proceed, or
+    stop the process there to abort before any solving happens."""
+
+    def __init__(self, master, runner):
+        super().__init__(master)
+        self.runner = runner
+
+        ttk.Label(self, justify="left", wraplength=620, text=(
+            "FEMM 2D magnetic AC/DC ratio sweep for the WHOLE primary and secondary "
+            "winding, one aggregate value per winding (broadcast across that "
+            "winding's rows), laminated core from config."
+        )).pack(anchor="w", padx=10, pady=(10, 6))
+
+        opts = ttk.LabelFrame(self, text="Options")
+        opts.pack(fill="x", padx=10, pady=4)
+        self.hidden = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opts, text="Run FEMM hidden (minimised) instead of visible",
+                        variable=self.hidden).pack(anchor="w", padx=6, pady=(6, 2))
+        self.injection = tk.StringVar(value="combined")
+        ttk.Radiobutton(opts, variable=self.injection, value="combined", text=(
+            "Combined injection (load condition: secondary reversed, ampere-turn "
+            "balance) -> R_ratio only, litz loss as series R")).pack(anchor="w", padx=6)
+        ttk.Radiobutton(opts, variable=self.injection, value="separate", text=(
+            "Separate injection (each winding alone) -> complex R_ratio and L_ratio "
+            "per winding")).pack(anchor="w", padx=6)
+        self.core_losses = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opts, variable=self.core_losses, text=(
+            "Include core losses (laminations get config's sigma_ac). Leave OFF when "
+            "using the HF Model's analytic core-loss option.")).pack(anchor="w", padx=6, pady=(2, 6))
+
+        ttk.Button(self, text="Run litz ratio sweep", command=self._run).pack(anchor="w", padx=10, pady=8)
+        self.out_dir = OutputDirRow(self, pp.femm_matrix_dir)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 8))
+
+        ttk.Label(self, justify="left", wraplength=620, foreground="#666", text=(
+            "After the geometry is built, the script pauses for confirmation before "
+            "solving -- press Send Enter in the console below to proceed. A full "
+            "sweep takes several minutes. Combined: one solve per frequency, writes "
+            "R_ratio_femm.mat -- in the HF Model load it as R_ratio, leave L_ratio blank "
+            "and use the analytic core-loss option. Separate: two solves per frequency, "
+            "writes R_ratio_femm.mat and L_ratio_femm.mat (load both)."
+        )).pack(anchor="w", padx=10)
+
+    def _run(self):
+        cmd = [sys.executable, "-u", os.path.join("femm", "sim_litz_ratio.py")]
+        if self.hidden.get():
+            cmd.append("--hidden")
+        cmd += ["--injection", self.injection.get()]
+        if self.core_losses.get():
+            cmd.append("--core-losses")
+        self.runner.run(cmd, cwd=PROJECT_DIR, label="femm/sim_litz_ratio.py",
+                         env_extra=self.out_dir.env())
+
+
+class FemmInductanceFrame(ttk.Frame):
+    """femm/sim_inductance.py -- FEMM 2D MAGNETIC self/mutual inductance
+    matrix, the FEMM counterpart of simulation_ngsolve.run_inductance():
+    every ring gets its own series circuit, each is driven alone at 1 A,
+    and L[i][j] is read as ring i's flux linkage during ring j's solve,
+    giving the full (N,N) matrix in induc.mat's own file layout.
+
+    One FEMM solve per ring, so cost scales with turn count -- use the
+    test-rings box to smoke-test a few rings first. That writes
+    induc_femm_test.mat instead of induc_femm.mat, so a partial run can
+    never overwrite the real full-winding matrix."""
+
+    def __init__(self, master, runner):
+        super().__init__(master)
+        self.runner = runner
+
+        ttk.Label(self, justify="left", wraplength=620, text=(
+            "FEMM 2D magnetic self/mutual inductance matrix, cut from the same 3D "
+            "STEP model the Electrostatic tab uses. Each ring is energised alone at "
+            "1 A and every ring's flux linkage is read from FEMM's circuit "
+            "properties, so one solve fills a whole column of L -- the same "
+            "one-excitation-per-ring scheme the NGSolve inductance stage uses."
+        )).pack(anchor="w", padx=10, pady=(10, 6))
+
+        opts = ttk.LabelFrame(self, text="Options")
+        opts.pack(fill="x", padx=10, pady=4)
+        self.hidden = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opts, text="Run FEMM hidden (minimised) instead of visible",
+                        variable=self.hidden).pack(anchor="w", padx=6, pady=(6, 0))
+        self.core_fill = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            opts, variable=self.core_fill,
+            text="Dilute core mu_r by the lamination stacking factor "
+                 "(NOT what the NGSolve stage does -- see the script's docstring)",
+        ).pack(anchor="w", padx=6, pady=(0, 4))
+
+        row = ttk.Frame(opts)
+        row.pack(fill="x", padx=6, pady=(0, 6))
+        ttk.Label(row, text="Test rings (blank = all)", width=22).pack(side="left")
+        self.test_rings = tk.StringVar(value="")
+        ttk.Entry(row, textvariable=self.test_rings).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Label(opts, justify="left", wraplength=600, foreground="#666", text=(
+            "Space- or comma-separated ring names, e.g. 'ringp1 ringp2 rings1'. "
+            "Any subset writes induc_femm_test.mat, never induc_femm.mat."
+        )).pack(anchor="w", padx=6, pady=(0, 6))
+
+        ttk.Button(self, text="Run inductance matrix", command=self._run).pack(anchor="w", padx=10, pady=8)
+        self.out_dir = OutputDirRow(self, pp.femm_matrix_dir)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 8))
+
+        ttk.Label(self, justify="left", wraplength=620, foreground="#666", text=(
+            "After the geometry is built the script pauses for confirmation before "
+            "solving -- press Send Enter in the console below to proceed. A full run "
+            "is one FEMM solve per ring, so it takes a while on a full winding. "
+            "Values are 2D planar over config.col_depth, so their absolute scale is "
+            "NOT comparable with the 3D NGSolve stage's."
+        )).pack(anchor="w", padx=10)
+
+    def _run(self):
+        cmd = [sys.executable, "-u", os.path.join("femm", "sim_inductance.py")]
+        if self.hidden.get():
+            cmd.append("--hidden")
+        if self.core_fill.get():
+            cmd.append("--core-fill-factor")
+        rings = [r for r in self.test_rings.get().replace(",", " ").split() if r]
+        if rings:
+            cmd += ["--test-rings"] + rings
+        self.runner.run(cmd, cwd=PROJECT_DIR, label="femm/sim_inductance.py",
+                         env_extra=self.out_dir.env())
+
+
+class FemmRLComplexFrame(ttk.Frame):
+    """femm/sim_rl_complex.py -- per-ring R_ratio and COMPLEX L_ratio from
+    FEMM 2D, at every chosen frequency, in the same file layout as the
+    existing R_ratio / L_ratio files (R_ratio_femm_rings.mat,
+    L_ratio_femm_rings.mat) for the HF Model's ratio pickers. One solve per
+    ring per frequency (plus DC), so the cost is (F + 1) x N solves."""
+
+    def __init__(self, master, runner):
+        super().__init__(master)
+        self.runner = runner
+
+        ttk.Label(self, justify="left", wraplength=620, text=(
+            "Per-ring AC/DC ratios from FEMM 2D: every ring is driven alone at 1 A, at DC "
+            "and at each frequency, and every ring's voltage and flux linkage are read "
+            "(L = flux/I, complex; R = Re(V - jwL)/I). R_ratio = R(f)/R(DC) per ring "
+            "(diagonal) and complex L_ratio = L(f)/L(DC) element by element -- its "
+            "imaginary part carries the litz proximity loss (and the core loss, if "
+            "enabled). Saved like R_ratio/L_ratio, to load in the HF Model."
+        )).pack(anchor="w", padx=10, pady=(10, 6))
+
+        opts = ttk.LabelFrame(self, text="Options")
+        opts.pack(fill="x", padx=10, pady=4)
+        self.hidden = tk.BooleanVar(value=True)
+        ttk.Checkbutton(opts, text="Run FEMM hidden (minimised) instead of visible",
+                        variable=self.hidden).pack(anchor="w", padx=6, pady=(6, 0))
+        self.core_losses = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opts, variable=self.core_losses, text=(
+            "Include core losses (laminations get config's sigma_ac; the loss "
+            "appears in Im L). Off = lossless core.")).pack(anchor="w", padx=6, pady=(0, 4))
+
+        row = ttk.Frame(opts)
+        row.pack(fill="x", padx=6, pady=(0, 4))
+        ttk.Label(row, text="Frequencies (Hz)", width=22).pack(side="left")
+        self.freqs = tk.StringVar(value=" ".join(f"{f:g}" for f in config.sim_frequencies))
+        ttk.Entry(row, textvariable=self.freqs).pack(side="left", fill="x", expand=True, padx=4)
+        row2 = ttk.Frame(opts)
+        row2.pack(fill="x", padx=6, pady=(0, 4))
+        ttk.Label(row2, text="Test rings (blank = all)", width=22).pack(side="left")
+        self.test_rings = tk.StringVar(value="")
+        ttk.Entry(row2, textvariable=self.test_rings).pack(side="left", fill="x", expand=True, padx=4)
+        self.estimate = ttk.Label(opts, foreground="#666", justify="left", wraplength=600)
+        self.estimate.pack(anchor="w", padx=6, pady=(0, 6))
+        for var in (self.freqs, self.test_rings):
+            var.trace_add("write", lambda *_a: self._update_estimate())
+        self._update_estimate()
+
+        ttk.Button(self, text="Run per-ring R_ratio / complex L_ratio", command=self._run).pack(anchor="w", padx=10, pady=8)
+        self.out_dir = OutputDirRow(self, pp.femm_matrix_dir)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 8))
+        ttk.Label(self, justify="left", wraplength=620, foreground="#666", text=(
+            "The script pauses for confirmation after building the geometry -- press "
+            "Send Enter in the console. Both files are rewritten after every frequency, "
+            "so an interrupted run keeps what it finished. Test rings write *_test.mat "
+            "files (too small for the full HF model). The geometry is a 2D planar cut; "
+            "as RATIOS, the results scale the 3D DC matrices loaded in the HF Model."
+        )).pack(anchor="w", padx=10)
+
+    def _parse(self):
+        freqs = [float(f) for f in self.freqs.get().replace(",", " ").split() if f]
+        rings = [r for r in self.test_rings.get().replace(",", " ").split() if r]
+        return freqs, rings
+
+    def _update_estimate(self):
+        try:
+            freqs, rings = self._parse()
+        except ValueError:
+            self.estimate.config(text="Frequencies must be numbers (Hz).")
+            return
+        n = len(rings) or (config.primary_turns_per_layer * config.primary_n_layers
+                           + config.secondary_turns_per_layer * config.secondary_n_layers)
+        solves = (len([f for f in freqs if f > 0]) + 1) * n
+        self.estimate.config(text=(
+            f"{len(freqs)} frequencies + DC, {n} rings -> {solves} FEMM solves "
+            f"(~{solves * 40 / 3600:.1f} h at ~40 s per full-winding AC solve)."))
+
+    def _run(self):
+        try:
+            freqs, rings = self._parse()
+        except ValueError:
+            messagebox.showerror("Frequencies", "Frequencies must be numbers in Hz.")
+            return
+        cmd = [sys.executable, "-u", os.path.join("femm", "sim_rl_complex.py")]
+        if self.hidden.get():
+            cmd.append("--hidden")
+        if self.core_losses.get():
+            cmd.append("--core-losses")
+        if freqs:
+            cmd += ["--freqs"] + [f"{f:g}" for f in freqs]
+        if rings:
+            cmd += ["--test-rings"] + rings
+        self.runner.run(cmd, cwd=PROJECT_DIR, label="femm/sim_rl_complex.py",
+                         env_extra=self.out_dir.env())
+
+
+class ScrollableFrame(ttk.Frame):
+    """A frame whose content (built inside .body) scrolls vertically when it
+    is taller than the window. The body follows the canvas width, and is at
+    least as tall as the canvas so content that expands still fills it.
+    The mouse wheel scrolls it while the pointer is over it, except over
+    widgets that scroll on their own (text boxes, lists, tables)."""
+
+    _SELF_SCROLLING = ("Text", "Listbox", "Treeview", "TCombobox")
+
+    def __init__(self, master):
+        super().__init__(master)
+        self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0)
+        vscroll = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=vscroll.set)
+        vscroll.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
+
+        self.body = ttk.Frame(self.canvas)
+        self._win = self.canvas.create_window((0, 0), window=self.body, anchor="nw")
+        self.body.bind("<Configure>", self._resize)
+        self.canvas.bind("<Configure>", self._resize)
+        # One app-wide handler per instance; each only acts when the pointer
+        # is over its own (visible) frame. Enter/Leave would not do: moving
+        # onto a child widget sends <Leave> to the frame.
+        self.bind_all("<MouseWheel>", self._on_wheel, add="+")
+
+    def _resize(self, _event=None):
+        need = self.body.winfo_reqheight()
+        self.canvas.itemconfigure(self._win, width=self.canvas.winfo_width(),
+                                  height=max(need, self.canvas.winfo_height()))
+        self.canvas.configure(scrollregion=(0, 0, self.canvas.winfo_width(), need))
+
+    def _on_wheel(self, event):
+        w = event.widget
+        try:
+            if not self.winfo_exists() or not self.winfo_viewable():
+                return
+            path = str(w)
+            if not (path == str(self) or path.startswith(str(self) + ".")) \
+                    or w.winfo_class() in self._SELF_SCROLLING:
+                return
+        except (tk.TclError, AttributeError):  # destroyed / non-tkinter widget
+            return
+        if self.body.winfo_reqheight() > self.canvas.winfo_height():
+            self.canvas.yview_scroll(int(-event.delta / 120), "units")
+
+
+class FemmSimulationsFrame(ttk.Frame):
+    """Groups every FEMM-based simulation (electrostatic field, magnetic
+    inductance matrix, magnetic litz AC/DC ratio sweep) as tabs of one
+    screen, the same way NGSolveSimulationsFrame groups the NGSolve
+    stages. Each tab scrolls when its form is taller than the window."""
+
+    def __init__(self, master, runner):
+        super().__init__(master)
+        nb = ttk.Notebook(self)
+        nb.pack(fill="both", expand=True, padx=6, pady=6)
+        for cls, title in ((FemmElectrostaticFrame, "Electrostatic"),
+                           (FemmCurrentFlowFrame, "Current Flow"),
+                           (FemmInductanceFrame, "Inductance (Magnetic)"),
+                           (FemmLitzRatioFrame, "Litz Ratio (Magnetic)"),
+                           (FemmRLComplexFrame, "R & complex L (2D)")):
+            holder = ScrollableFrame(nb)
+            cls(holder.body, runner).pack(fill="both", expand=True)
+            nb.add(holder, text=title)
 
 
 # ======================================================================
 # Master app
 # ======================================================================
-SCREENS = ["Config Editor", "Geometry Builder", "NGSolve Simulations", "HF Model"]
+SCREENS = ["Config Editor", "Geometry Builder", "NGSolve Simulations", "HF Model",
+           "FEMM Simulations", "Post-Processing"]
+
+
+class OutputDirRow(ttk.Frame):
+    """A simulation tab's "Save results to" row: shows where this tab will
+    write, pre-filled from the selected project and editable for a one-off
+    destination elsewhere.
+
+    env() turns the current value into the TMF_OUTPUT_DIR override the
+    launched script reads (see project_paths.output_dir). It returns {} while
+    the field still matches the project default, so an untouched field adds
+    nothing to the environment and the project layout stays in charge."""
+
+    def __init__(self, master, default_provider, label="Save results to"):
+        super().__init__(master)
+        self.default_provider = default_provider
+        self.path_var = tk.StringVar(value=default_provider())
+
+        ttk.Label(self, text=label, width=15).pack(side="left")
+        ttk.Entry(self, textvariable=self.path_var, width=46).pack(
+            side="left", fill="x", expand=True, padx=4)
+        ttk.Button(self, text="Browse...", width=9, command=self._browse).pack(side="left", padx=2)
+        ttk.Button(self, text="Reset", width=6, command=self.reset).pack(side="left", padx=2)
+
+    def _browse(self):
+        path = filedialog.askdirectory(title="Save results to",
+                                        initialdir=self.path_var.get() or PROJECT_DIR)
+        if path:
+            self.path_var.set(os.path.normpath(path))
+
+    def reset(self):
+        self.path_var.set(self.default_provider())
+
+    def env(self):
+        value = self.path_var.get().strip()
+        if not value or os.path.normpath(value) == os.path.normpath(self.default_provider()):
+            return {}
+        return {pp.OUTPUT_ENV_VAR: value}
+
+
+class ProjectBar(ttk.LabelFrame):
+    """Picks the project directory every screen and every launched script
+    resolves its files from (see project_paths.py for the layout).
+
+    Selecting one sets TMF_PROJECT_DIR on THIS process, which every
+    subprocess the console launches then inherits -- so a script started
+    from the UI reads and writes the same project as the UI without
+    anything being passed on its command line."""
+
+    def __init__(self, master, on_project_changed):
+        super().__init__(master, text="Project")
+        self.on_project_changed = on_project_changed
+
+        row = ttk.Frame(self)
+        row.pack(fill="x", padx=6, pady=4)
+        self.path_var = tk.StringVar()
+        ttk.Label(row, text="Directory", width=9).pack(side="left")
+        ttk.Entry(row, textvariable=self.path_var, state="readonly").pack(
+            side="left", fill="x", expand=True, padx=4)
+        ttk.Button(row, text="Select...", command=self.select).pack(side="left", padx=2)
+        ttk.Button(row, text="Use repo files", command=self.clear).pack(side="left", padx=2)
+
+        self.status_var = tk.StringVar()
+        ttk.Label(self, textvariable=self.status_var, foreground="#444").pack(
+            anchor="w", padx=10, pady=(0, 4))
+        self._refresh_labels()
+
+    def _refresh_labels(self):
+        root = pp.root()
+        self.path_var.set(root or "(none -- using this repo's own files)")
+        if root is None:
+            self.status_var.set("config.py, *.step/.dxf, ./ngsolve matrices and ./femm "
+                                "are read straight from the repo folder.")
+            return
+        present, missing = [], []
+        for label, path in (("config", pp.config_file()),
+                            ("geometry", pp.geometry_file("transformer_model.step")),
+                            ("matrices", pp.matrix_file("cap_data.mat")),
+                            ("hf", pp.hf_voltages_file())):
+            (present if os.path.exists(path) else missing).append(label)
+        text = f"found: {', '.join(present) or 'nothing yet'}"
+        if missing:
+            text += f"   |   not present yet: {', '.join(missing)}"
+        self.status_var.set(text)
+
+    def select(self):
+        path = filedialog.askdirectory(
+            title="Select project directory", initialdir=pp.root() or PROJECT_DIR)
+        if not path:
+            return
+        if not pp.is_project(path):
+            if not messagebox.askyesno(
+                    "Not a project yet",
+                    f"{path}\n\nhas no {pp.MARKER}, so it isn't a project directory yet.\n\n"
+                    "Create the folder structure (config/, geometry/, matrices/, "
+                    "matrices/femm/, femm/, hf/) there and use it?"):
+                return
+            try:
+                self._initialize(path)
+            except OSError as exc:
+                messagebox.showerror("Could not create project", str(exc))
+                return
+        self.apply(path)
+
+    @staticmethod
+    def _initialize(path):
+        for sub in (pp.CONFIG_SUBDIR, pp.GEOMETRY_SUBDIR, pp.MATRIX_SUBDIR,
+                    pp.FEMM_MATRIX_SUBDIR, pp.FEMM_SUBDIR, pp.HF_SUBDIR):
+            os.makedirs(os.path.join(path, sub), exist_ok=True)
+        with open(pp.manifest_path(path), "w", encoding="utf-8") as f:
+            json.dump({"name": os.path.basename(path.rstrip("/\\")),
+                        "layout": "role-based-v1",
+                        "created_from": "simulation_ui.py ProjectBar"}, f, indent=1)
+        # A project with no config.py of its own would silently fall back to
+        # the repo's, so seed it from whatever is in effect right now.
+        target = os.path.join(path, pp.CONFIG_SUBDIR, "config.py")
+        if not os.path.exists(target):
+            shutil.copy2(pp.config_file(), target)
+
+    def clear(self):
+        self.apply(None)
+
+    def apply(self, path):
+        pp.set_root(path)
+        self._save_last(path)
+        self._refresh_labels()
+        self.on_project_changed()
+
+    @staticmethod
+    def _save_last(path):
+        try:
+            with open(UI_SETTINGS_PATH, "w", encoding="utf-8") as f:
+                json.dump({"last_project": path}, f, indent=1)
+        except OSError:
+            pass
+
+    @staticmethod
+    def restore_last():
+        """Re-selects the project from the previous session, so the app opens
+        where it was left. Ignores one that has since been moved or deleted
+        rather than starting up pointed at a directory that isn't there."""
+        try:
+            with open(UI_SETTINGS_PATH, "r", encoding="utf-8") as f:
+                last = json.load(f).get("last_project")
+        except (OSError, ValueError):
+            return
+        if last and pp.is_project(last):
+            pp.set_root(last)
 
 
 class MasterApp(tk.Tk):
@@ -716,6 +2716,12 @@ class MasterApp(tk.Tk):
 
         self.runner = ProcessRunnerPanel(paned)
         paned.add(self.runner, weight=1)
+
+        # Restored BEFORE any screen is built, so every screen's path
+        # variables derive from the right project on the very first draw.
+        ProjectBar.restore_last()
+        self.project_bar = ProjectBar(top, on_project_changed=self._on_project_changed)
+        self.project_bar.pack(side="top", fill="x", padx=6, pady=(6, 2))
 
         sidebar = ttk.Frame(top, width=190)
         sidebar.pack(side="left", fill="y")
@@ -742,11 +2748,48 @@ class MasterApp(tk.Tk):
         self.screens["NGSolve Simulations"] = NGSolveSimulationsFrame(self.content, self.runner)
         self.hf_frame = hf_ui.HFModelFrame(self.content)
         self.screens["HF Model"] = self.hf_frame
+        self.screens["FEMM Simulations"] = FemmSimulationsFrame(self.content, self.runner)
+        self.screens["Post-Processing"] = PostProcessingFrame(self.content)
         for frame in self.screens.values():
             frame.grid(row=0, column=0, sticky="nsew")
 
     def _show(self, name):
-        self.screens[name].tkraise()
+        self._current = name
+        screen = self.screens[name]
+        # The HF screen's turn-pair and branch-current lists are built from
+        # config.py's turn counts; re-derive them on the way in so editing
+        # config.py on disk doesn't leave stale turns on offer. A no-op when
+        # the counts haven't changed.
+        refresh = getattr(screen, "refresh_turn_counts", None)
+        if refresh is not None:
+            try:
+                refresh()
+            except Exception as exc:  # noqa: BLE001
+                print(f"[warn] could not refresh turn counts: {exc}")
+        screen.tkraise()
+
+    def _on_project_changed(self):
+        """Rebuilds every screen after the project switches. A rebuild rather
+        than a refresh because each screen reads its paths (and the HF screen
+        its turn counts) at CONSTRUCTION time -- the same reason
+        _on_config_reloaded() rebuilds instead of poking at widgets. config is
+        reloaded first so its project overlay re-runs against the new root and
+        every screen derives from the new project's own settings."""
+        try:
+            importlib.reload(config)
+        except Exception as exc:
+            messagebox.showerror(
+                "Project config error",
+                f"Could not load this project's config.py:\n{exc}\n\n"
+                "Screens were left on the previous project.")
+            return
+        importlib.reload(hf_ui)  # picks up the new MATRIX_DIR / HF_VOLTAGES_PATH
+        current = getattr(self, "_current", SCREENS[0])
+        for frame in self.screens.values():
+            frame.destroy()
+        self.screens.clear()
+        self._build_screens()
+        self._show(current)
 
     def _on_config_reloaded(self):
         """config.py itself was already reloaded in-place by
@@ -755,6 +2798,7 @@ class MasterApp(tk.Tk):
         N1/N2 and built its turn-choice widgets at CONSTRUCTION time, so
         those need re-deriving from the fresh values by rebuilding the
         screen, not just reloading the module."""
+
         old = self.hf_frame
         new_frame = hf_ui.HFModelFrame(self.content)
         new_frame.grid(row=0, column=0, sticky="nsew")

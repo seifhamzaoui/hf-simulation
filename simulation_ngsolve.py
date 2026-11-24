@@ -52,6 +52,14 @@ Matrices are saved into "./ngsolve matrices" in the same
 Q3D-based simulation.py in traited Values/.
 """
 
+# Cap OpenBLAS threads BEFORE numpy/netgen/ngsolve load: with its default
+# (16 on this PC) OpenBLAS fails to allocate its buffers when NGSolve loads
+# ("Memory allocation still failed after 10 retries", exit 0xC0000409);
+# 8 is the largest count that works. An OPENBLAS_NUM_THREADS you set wins.
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
+
+import gc
 import os
 import re
 
@@ -66,11 +74,16 @@ from ngsolve import (
 
 from config import *
 
-STEP_FILE = "transformer_model.step"  # open rings (real terminal-face cut) -- capacitance, DC resistance
-STEP_FILE_CLOSED = "transformer_model_closed.step"  # closed rings (no cut) -- inductance, see run_inductance()
-MATRIX_DIR = "./ngsolve matrices"
+import project_paths as pp
+
+# Resolved through project_paths so simulation_ui.py's selected project
+# repoints them; unchanged (repo-flat) when no project is selected.
+STEP_FILE = pp.geometry_file("transformer_model.step")  # open rings (real terminal-face cut) -- capacitance, DC resistance
+STEP_FILE_CLOSED = pp.geometry_file("transformer_model_closed.step")  # closed rings (no cut) -- inductance, see run_inductance()
+MATRIX_DIR = pp.matrix_dir()
 
 os.makedirs(MATRIX_DIR, exist_ok=True)
+print(f"[paths] {pp.describe()}")
 
 EPS0 = 8.8541878128e-12
 MU0 = 4e-7 * np.pi
@@ -122,7 +135,14 @@ def entrefer_solid_from(solids):
     on the exact string "entrefer" silently returns None (falls back to
     untagged "air") the moment the naming scheme changes. Matches
     config.py's own MATERIALS["entrefer"]["pattern"] = "entrefer.*"."""
-    parts = [s for name, s in solids.items() if "entrefer" in name.lower()]
+    # `name is not None` matters: a closed STEP file carries unnamed solids
+    # (Glue() does not always propagate a name to every boundary fragment --
+    # see ring_names()'s docstring), and name.lower() on one of those raised
+    # AttributeError here, killing every magnetic stage (inductance CPU/GPU,
+    # the litz sweep and the ratio sweep all call this) before it meshed.
+    # core_solid_from() below already guards the same way.
+    parts = [s for name, s in solids.items()
+             if name is not None and "entrefer" in name.lower()]
     if not parts:
         return None
     return parts[0] if len(parts) == 1 else sum(parts)
@@ -265,7 +285,7 @@ def save_matrix_like_q3d(matrix, mat_name, freq_khz=min_freq_kHz, display_scale=
     """
     key = f"f_{freq_label(freq_khz)}"
     mat_dict = {key: np.abs(matrix) * display_scale, "frequencies_hz": np.array([[freq_khz * 1e3]])}
-    mat_path = os.path.join(MATRIX_DIR, mat_name)
+    mat_path = pp.ensure_dir(pp.output_file(MATRIX_DIR, mat_name))
     savemat(mat_path, mat_dict)
     print(f"Saved {mat_path} with key '{key}' (values x{display_scale:g} vs SI base unit)")
 
@@ -310,10 +330,17 @@ def run_capacitance():
     core.maxh = 0.004
     other_solids = {name: s for name, s in solids.items() if not (name is not None and re.match(r"^Core\d*$", name))}
     all_solids = [core] + list(other_solids.values())
-    for s in other_solids.values():
-        s.mat(s.name)
-        if s.name in conductors:
-            s.faces.name = s.name
+    # Name comes from the DICT KEY, never from querying s.name: load_solids()
+    # sums same-named solids into one COMPOUND (its docstring's "entrefer" case,
+    # hit whenever the geometry names both column gaps identically rather than
+    # entrefer10/entrefer20), and OCC refuses to READ .name off a compound --
+    # "Cannot query properties of compound shapes". Assigning is fine on a
+    # compound (it propagates to every subshape), so only the read had to go;
+    # the key already holds exactly the name it was after.
+    for name, s in other_solids.items():
+        s.mat(name)
+        if name in conductors:
+            s.faces.name = name
             s.maxh = 0.004
         else:
             s.maxh = 0.015
@@ -340,7 +367,7 @@ def run_capacitance():
             "Core": MATERIALS["ringp"]["eps_r"],  # solved as a plain copper conductor net for this stage
             "pinsulator.*": MATERIALS["pinsulator"]["eps_r"],
             "sinsulator.*": MATERIALS["sinsulator"]["eps_r"],
-            "primary_secondary_insulation": MATERIALS["primary_secondary_insulation"]["eps_r"],
+            "primary_secondary_insulation[0-9]*": MATERIALS["primary_secondary_insulation"]["eps_r"],
             "p_layer insulator": MATERIALS["p_layer insulator"]["eps_r"],
             "s_layer insulator": MATERIALS["s_layer insulator"]["eps_r"],
         },
@@ -428,13 +455,29 @@ def run_dc_resistance(litz_aware=None):
     input("Ready to compute each ring's DC resistance independently -- press Enter to continue...")
 
     sigma_copper = MATERIALS["ringp"]["sigma"]  # same copper conductivity as "rings"
+
+    # Loaded ONCE, not once per ring. This used to sit inside the loop,
+    # re-parsing the whole STEP file (every solid in it) on all N iterations
+    # to keep a single ring out of it. That leaked ~19MB of unreclaimable
+    # native memory per call (measured; gc.collect() does not release it) and
+    # churned the OCC heap enough to eventually take the process down with
+    # exit code 0xC0000409 (STATUS_STACK_BUFFER_OVERRUN -- a native fast-fail,
+    # so no Python traceback) partway through the sweep. The ring it died on
+    # varied run to run, which is what gave away that the cause was
+    # accumulated state and not any one ring's geometry.
+    #
+    # Safe to share one load across rings: the per-ring mutations below
+    # (face names, .mat(), .maxh) all act on THAT ring's own faces/solid, and
+    # separate solids in a STEP file don't share face objects -- so naming one
+    # ring's faces cannot disturb another's.
+    solids = load_solids()
+
     for k, name in enumerate(all_ring_names):
         kind = "ringp" if name.startswith("ringp") else "rings"
         sigma_eff = sigma_copper
         if litz_aware:
             sigma_eff = sigma_copper * _config.MATERIALS[kind]["litz"]["fill_factor"]
 
-        solids = load_solids()
         ring = solids[name]
         min_area, max_area = area_bounds_for(name)
         all_faces = list(ring.faces)
@@ -464,6 +507,12 @@ def run_dc_resistance(litz_aware=None):
         P = Integrate(sigma_eff * grad(gfu) * grad(gfu), mesh)
         R[k, k] = 1.0 / P
         print(f"  {k + 1}/{N} {name}: R = {R[k, k]*1e6:.4f} micro-ohm ({mesh.ne} elements)")
+
+        # Each ring's mesh and sparse factorization are dead once its R is
+        # recorded; dropped explicitly so N of them never pile up (the same
+        # accumulation that used to crash this sweep -- see the note above).
+        del inv, a, fes, gfu, mesh, geo
+        gc.collect()
 
     save_matrix_like_q3d(R, "DCR.mat")
 
@@ -596,6 +645,14 @@ def run_inductance(test_rings=None, order=1, pad=0.05,
     inductance instead of the full N-ring matrix -- a fast smoke test for
     mesh/solve changes (like refine_entrefer_faces above) without paying
     for the full assembly.
+    Always writes the inductance matrix out, and also returns
+    (L, all_ring_names) for callers that want it in memory.
+    IMPORTANT: a test_rings run writes induc_test.mat, NOT induc.mat --
+    a partial matrix must never overwrite the real full-winding one. That
+    is not hypothetical: induc.mat in this project was at one point found
+    holding a (1,1) matrix, having been clobbered by exactly such a
+    single-ring smoke test, which then silently broke every downstream
+    consumer that broadcast it against a 60x60.
     order: HCurl polynomial order -- order=2 was noted (pre-entrefer-fix) to
     shift the answer by ~9%. WARNING: order=2 at the default mesh sizes
     below needs ~586k DOF for a single ring -- confirmed to exhaust 16GB RAM
@@ -617,14 +674,24 @@ def run_inductance(test_rings=None, order=1, pad=0.05,
     the actual curl-curl solve, so the field solution itself is unaffected
     by fill_factor. Instead, the lamination stacking factor (config.py's
     MATERIALS["Core"]["ac"]["fill_factor"]) is applied as a POST-SOLVE
-    weight when extracting L: the Core's AND entrefer's contribution to
+    weight when extracting L: the Core's contribution to
     integral(nu*curl(A_i).curl(A_j)) (the stored-energy form of the
-    inductance integral) both get multiplied by fill_factor -- windings
-    and air keep weight 1.0 -- reflecting that only a fill_factor
-    fraction of the core's (and its gap's) geometric cross-section is
+    inductance integral) is multiplied by fill_factor -- everything else,
+    INCLUDING the entrefer, keeps weight 1.0 -- reflecting that only a
+    fill_factor fraction of the CORE's geometric cross-section is
     actually magnetic material (the rest is inter-lamination insulation
     contributing ~zero stored energy), without perturbing how flux
-    actually distributes through the solved field. Mirrors
+    actually distributes through the solved field.
+
+    The entrefer is deliberately NOT weighted: an air gap has no
+    laminations, so there is no stacking factor to apply to it. It used to
+    be, and that was not a detail -- in a gapped core the gap carries ~90%
+    of the reluctance and so ~90% of the stored energy, so weighting it
+    pulled the whole inductance down by nearly that factor. Measured on a
+    4-ring ABB geometry: 13.01uH with the gap weighted vs ~16.7uH without,
+    against ~15.5-16.2uH from a 1D reluctance estimate of the same core --
+    i.e. weighting the gap put the answer BELOW what an idealised
+    reluctance calculation allows. Mirrors
     run_inductance_gpu()'s same flag in simulation_ngsolve_cuda.py. Pass
     False for the old unweighted integral(A_i.J_j) extraction (equivalent
     to fill_factor=1.0)."""
@@ -704,7 +771,7 @@ def run_inductance(test_rings=None, order=1, pad=0.05,
 
     if core_fill_factor_aware:
         core_fill_factor = CORE_AC["fill_factor"]
-        energy_weight = mesh.MaterialCF({"Core": core_fill_factor, "entrefer": core_fill_factor}, default=1.0)
+        energy_weight = mesh.MaterialCF({"Core": core_fill_factor}, default=1.0)
     else:
         energy_weight = 1.0
 
@@ -728,7 +795,7 @@ def run_inductance(test_rings=None, order=1, pad=0.05,
         print(f"  {k + 1}/{N} {name}: field solved")
 
     print("Assembling inductance matrix (L_ij = integral(nu*curl(A_i).curl(A_j)*energy_weight), "
-          "fill_factor-weighted in Core+entrefer)...")
+          "fill_factor-weighted in Core only -- the entrefer is air, not laminated)...")
     L = np.zeros((N, N))
     gfAi = GridFunction(fes_h)
     gfAj = GridFunction(fes_h)
@@ -741,8 +808,15 @@ def run_inductance(test_rings=None, order=1, pad=0.05,
             gfAj.vec.data = A_vecs[nj]
             L[i, j] = Integrate(nu * InnerProduct(curl(gfAi), curl(gfAj)) * energy_weight, mesh)
 
-    save_matrix_like_q3d(L, "induc.mat", display_scale=1e9)  # H -> nH, matching Q3D's stored convention
+    # H -> nH, matching Q3D's stored convention. A subset run goes to its
+    # own file so it can never clobber the real full-winding matrix.
+    mat_name = "induc.mat" if test_rings is None else "induc_test.mat"
+    save_matrix_like_q3d(L, mat_name, display_scale=1e9)
+    if test_rings is not None:
+        print(f"*** Partial run ({len(all_ring_names)} ring(s)) -> {mat_name}, "
+              "leaving induc.mat untouched. ***")
     print("*** Reminder: absolute values are ~2.1-2.3x Q3D for a lone ring -- see docstring. ***")
+    return L, all_ring_names
 
 
 # ============================================================

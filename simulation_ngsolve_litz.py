@@ -58,6 +58,13 @@ Output: saved to "./ngsolve matrices/litz_sweep.mat" as
  "Rac_ohm": added AC resistance per (freq,ring,ring), "ring_names": [...]}.
 """
 
+# Cap OpenBLAS threads BEFORE numpy/netgen/ngsolve load: with its default
+# (16 on this PC) OpenBLAS fails to allocate its buffers when NGSolve loads
+# ("Memory allocation still failed after 10 retries", exit 0xC0000409);
+# 8 is the largest count that works. An OPENBLAS_NUM_THREADS you set wins.
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
+
 import os
 
 import numpy as np
@@ -71,6 +78,7 @@ from ngsolve import (
 )
 
 import simulation_ngsolve as sim
+import project_paths as pp
 from config import sim_frequencies, MATERIALS as CONFIG_MATERIALS
 
 MU0 = sim.MU0
@@ -195,18 +203,26 @@ def run_litz_sweep(test_rings=None, frequencies_hz=None, order=1, pad=0.05,
     frequencies_hz: defaults to config.py's sim_frequencies (Hz already).
     Every other parameter matches simulation_ngsolve.run_inductance()'s
     same-named parameter -- see its docstring.
+    Always writes the swept L/Rac matrices out, and also returns
+    (frequencies_hz, all_ring_names, L_H, Rac_ohm) for callers that want
+    them in memory. A test_rings run writes litz_sweep_test.mat rather
+    than litz_sweep.mat, so a partial matrix can never overwrite the real
+    full-winding one (see run_inductance()'s docstring for the incident
+    that motivated that rule).
     core_fill_factor_aware=True (default): does NOT touch mu_r -- the
     core's complex permeability (core_mu_effective(), now the raw
     lamination formula with no fill_factor dilution) stays exactly what
     the curl-curl solve sees, so the field solution is unaffected by
     fill_factor. Instead, config.py's MATERIALS["Core"]["ac"]["fill_factor"]
     is applied as a POST-SOLVE weight when extracting L_H (only -- see
-    Rac_ohm's own unweighted extraction below): the Core's AND entrefer's
-    contribution to integral(nu*curl(A_i).curl(A_j)) both get multiplied
-    by fill_factor -- windings/air keep weight 1.0 -- since only that
-    fraction of the core's (and its gap's) geometric cross-section is
-    actually magnetic (lossy) material, the rest being inter-lamination
-    insulation contributing ~zero stored energy/loss. Mirrors
+    Rac_ohm's own unweighted extraction below): the Core's contribution to
+    integral(nu*curl(A_i).curl(A_j)) is multiplied by fill_factor --
+    everything else, INCLUDING the entrefer, keeps weight 1.0 -- since only
+    that fraction of the CORE's geometric cross-section is actually magnetic
+    (lossy) material, the rest being inter-lamination insulation
+    contributing ~zero stored energy/loss. The gap is air: no laminations,
+    no stacking factor (see run_inductance()'s docstring for what weighting
+    it cost in measured inductance). Mirrors
     simulation_ngsolve.run_inductance()'s same flag.
     Pass False for the old unweighted integral(A_i.J_j) extraction
     (equivalent to fill_factor=1.0)."""
@@ -313,7 +329,7 @@ def run_litz_sweep(test_rings=None, frequencies_hz=None, order=1, pad=0.05,
 
         if core_fill_factor_aware:
             core_fill_factor = CORE_AC["fill_factor"]
-            energy_weight = mesh.MaterialCF({"Core": core_fill_factor, "entrefer": core_fill_factor}, default=1.0)
+            energy_weight = mesh.MaterialCF({"Core": core_fill_factor}, default=1.0)
         else:
             energy_weight = 1.0
 
@@ -368,7 +384,10 @@ def run_litz_sweep(test_rings=None, frequencies_hz=None, order=1, pad=0.05,
                 # fix confirmed by that test (Rac_ohm > 0 afterward).
                 Rac_ohm[fi, i, j] = -2 * np.pi * freq_hz * L_complex_raw.imag
 
-    mat_path = os.path.join(MATRIX_DIR, "litz_sweep.mat")
+    # A subset run goes to its own file so it can never clobber the real
+    # full-winding sweep.
+    mat_name = "litz_sweep.mat" if test_rings is None else "litz_sweep_test.mat"
+    mat_path = pp.ensure_dir(pp.output_file(MATRIX_DIR, mat_name))
     savemat(mat_path, {
         "frequencies_hz": np.array(frequencies_hz).reshape(1, -1),
         "L_H": L_H,
@@ -376,6 +395,8 @@ def run_litz_sweep(test_rings=None, frequencies_hz=None, order=1, pad=0.05,
         "ring_names": np.array(all_ring_names, dtype=object),
     })
     print(f"Saved {mat_path}  (L_H, Rac_ohm shaped [frequency, ring, ring])")
+    if test_rings is not None:
+        print(f"*** Partial run ({N} ring(s)) -> {mat_name}, leaving litz_sweep.mat untouched. ***")
     return frequencies_hz, all_ring_names, L_H, Rac_ohm
 
 

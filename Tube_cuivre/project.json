@@ -1,0 +1,5 @@
+{
+ "name": "Tube_cuivre",
+ "layout": "role-based-v1",
+ "created_from": "simulation_ui.py ProjectBar"
+}

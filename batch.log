@@ -8221,3 +8221,94 @@ Project directory: C:\Users\hp\Documents\Ansoft
         [info] GRPC server running on port: 7575. 
 -- Message Window --
 Stopping Batch Run: 8:43:17  août 01, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 7:37:26  sept. 25, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 16780. 
+-- Message Window --
+Stopping Batch Run: 7:38:03  sept. 25, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 7:38:07  sept. 25, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+The project 'my_project' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 16832. 
+        [info] The project 'my_project' has been edited and/or solved. Do you want to save the changes?
+      my_project (C:/Users/hp/Documents/Ansoft/)
+        my_design
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (7:38:24  sept. 25, 2026)
+-- Message Window --
+Stopping Batch Run: 7:39:03  sept. 25, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 7:39:53  sept. 25, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+The project 'my_project' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 21740. 
+        [info] The project 'my_project' has been edited and/or solved. Do you want to save the changes?
+      my_project (C:/Users/hp/Documents/Ansoft/)
+        my_design
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (7:40:13  sept. 25, 2026)
+-- Message Window --
+Stopping Batch Run: 7:40:52  sept. 25, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 7:42:57  sept. 25, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+The project 'my_project' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 46163. 
+        [info] The project 'my_project' has been edited and/or solved. Do you want to save the changes?
+      my_project (C:/Users/hp/Documents/Ansoft/)
+        my_design
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (7:43:32  sept. 25, 2026)
+          [info] Dynamic selection highlighting setting is ignored for large models. (7:43:33  sept. 25, 2026)
+-- Message Window --
+Stopping Batch Run: 7:44:17  sept. 25, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 2:49:53  nov. 23, 2026
+Running as user: SEIFPC\hp
+[error] Request name electronics_desktop does not exist in the licensing pool.
+Cannot connect to license server system.
+ The license server manager (lmgrd) has not been started yet,
+ the wrong port@host or license file is being used, or the
+ port or hostname in the license file has been changed.
+Feature
+electronics_desktop
+Server name
+127.0.0.1
+License path
+1055@localhost;
+FlexNet Licensing error
+-15,10.  System Error
+10061 "WinSock
+Connection refused"
+
+

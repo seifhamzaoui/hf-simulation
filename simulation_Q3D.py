@@ -17,14 +17,6 @@ q3d = Q3d(
     non_graphical=False,    # True = run headless
     new_desktop=False        # True = launch a new AEDT instance
 )
-q3d.close_desktop()
-# Opens (or creates) a new AEDT session and Q3D design
-q3d = Q3d(
-    project="my_project",
-    design="my_design",
-    non_graphical=False,    # True = run headless
-    new_desktop=False        # True = launch a new AEDT instance
-)
  
 
 q3d.modeler.import_3d_cad(

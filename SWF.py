@@ -4,6 +4,8 @@ from scipy.special import jv
 from scipy.io import loadmat
 from config import *
 import math
+import os
+import re
 
 def create_km(m):
     """
@@ -246,27 +248,42 @@ def construct_vg_vectors(amplitudes, excitation_nodes):
 # ==========================================
 # 3. Frequency Domain Solver
 # ==========================================
-DEFAULT_R_RATIO_PATH = "./ngsolve matrices/R_ratio_ngsolve.mat"
-DEFAULT_L_RATIO_PATH = "./ngsolve matrices/L_ratio_ngsolve.mat"
+import project_paths as _pp
+
+DEFAULT_R_RATIO_PATH = _pp.matrix_file("R_ratio_ngsolve.mat")
 
 Resistance_ratio = None
-Inductance_ratio = None
 
 
-def load_ratio_matrices(r_ratio_path=DEFAULT_R_RATIO_PATH, l_ratio_path=DEFAULT_L_RATIO_PATH):
-    """(Re)loads the AC/DC ratio matrices solve_system_spectrum() reads
-    from, into this module's own globals -- call this to point at a
-    different R_ratio/L_ratio .mat file (e.g. from a UI file picker)
-    before calling solve_system_spectrum(). Runs once at import with the
-    defaults above so existing callers (HF_model.py) keep working
-    unmodified."""
-    global Resistance_ratio, Inductance_ratio
+def load_ratio_matrices(r_ratio_path=DEFAULT_R_RATIO_PATH):
+    """(Re)loads the AC/DC resistance ratio matrix the solvers read from,
+    into this module's global -- call this to point at a different R_ratio
+    .mat file (e.g. from a UI file picker) before solving. Runs once at
+    import with the default above so existing callers (HF_model.py) keep
+    working unmodified. There is no inductance ratio: the solvers use the
+    inductance matrix as loaded (plus the optional core-loss term)."""
+    global Resistance_ratio
     Resistance_ratio = loadmat(r_ratio_path)
-    Inductance_ratio = loadmat(l_ratio_path)
-    return Resistance_ratio, Inductance_ratio
+    return Resistance_ratio
 
 
 load_ratio_matrices()
+
+
+def dielectric_loss_factor(freq):
+    """Frequency-dependent dielectric loss factor, linear in f. The ONE
+    definition of it: solve_system_spectrum() and the loaded-model sweep in
+    HF_model_ui.py both take it from here."""
+    return 0.005 + (0.060 - 0.045) / (2e6 - 1e6) * freq
+
+
+def dielectric_conductances(freq, C_K, C_H):
+    """(G_K, G_H, loss) at frequency freq: the dielectric conductances
+    omega*C*loss added next to jw*C_K and jw*C_H, and the loss factor itself
+    (solve_loaded() applies it to the terminal blocks as loss_factor)."""
+    omega = 2 * np.pi * freq
+    loss = dielectric_loss_factor(freq)
+    return omega * C_K * loss, omega * C_H * loss, loss
 
 
 def solve_system_spectrum(frequencies, vg_list, C_K, K, C_H, H, R,L,G_K=None,G_H=None):
@@ -276,20 +293,11 @@ def solve_system_spectrum(frequencies, vg_list, C_K, K, C_H, H, R,L,G_K=None,G_H
 
     for freq, vg in zip(frequencies, vg_list):
         omega = 2 * np.pi * freq
-        extracted_freq = nearest_frequency(freq, sim_frequencies)
-
-
-        R_ratio = Resistance_ratio[f'f_{int(extracted_freq/1000)}kHz']
-
-        # NOTE: this used to be loaded then immediately overwritten with
-        # L_ratio = 1 (a debug leftover that silently discarded
-        # Inductance_ratio entirely, making L_ratio_ngsolve.mat a no-op
-        # below) -- restored to actually apply the loaded matrix, since a
-        # UI control to pick this file is pointless otherwise.
-        L_ratio = Inductance_ratio[f'f_{int(extracted_freq/1000)}kHz']
+        # The branch R and L at this frequency: R_ratio * R and L (+ the
+        # optional core-loss term) -- see branch_RL().
+        R_f, L_f = branch_RL(freq, R, L)
         # R = np.array(R)
         # R[:N1] *= calculate_Fr(ds = 0.012,f = freq,sigma = 59e6,mu_r = 1)
-        L_ratio = 1
         # # 2. Multiply rows FROM N2 to the end (includes row N2)
         # R[N1+1:] *= calculate_Fr(ds = 0.007,f = freq,sigma = 59e6,mu_r = 1)
         # calculate_Fr(ds = 0.007,f = freq,sigma = 59e6,mu_r = 1)*
@@ -309,18 +317,17 @@ def solve_system_spectrum(frequencies, vg_list, C_K, K, C_H, H, R,L,G_K=None,G_H
         # is_verified = np.allclose(calculated_rhs, rhs_vector)
         # calculated_rhs = system_matrix @ solution_vector
         # if G_K == None or G_H == None :
-        G_K=omega*C_K*(0.005+(0.060-0.045)/(2e6-1e6)*(freq))
-        G_H=omega*C_H*(0.005+(0.060-0.045)/(2e6-1e6)*(freq))
+        G_K, G_H, _ = dielectric_conductances(freq, C_K, C_H)
 
-        # G_K=omega*C_K*(0.05)
-        # G_H=omega*C_H*(0.05)
+        # G_K=omega*C_K*(0.005)
+        # G_H=omega*C_H*(0.005)
 
         rhs_top = H @ vg
         rhs_bottom = ( 1j * omega * C_H + G_H ) @ vg
         rhs_vector = np.vstack((rhs_top, rhs_bottom))
         
         # calculate_Fr(ds = 0.004,f = freq,sigma = 58e6,mu_r = 1)
-        system_matrix = build_system_matrix(K,R_ratio*R,L_ratio*L,C_K,omega,G_K)
+        system_matrix = build_system_matrix(K,R_f,L_f,C_K,omega,G_K)
         system_matrix_inv = np.linalg.inv(system_matrix)
         
     
@@ -550,5 +557,599 @@ def multiply_non_diagonal(matrix, multiplier):
     return result
 
 
+_RATIO_FREQ_CACHE = {}
+
+
+def ratio_frequencies(mats):
+    """(frequency_Hz, key) for every 'f_<n>kHz' entry in a ratio .mat, sorted.
+
+    Read from the FILE's own keys rather than from config.sim_frequencies: the
+    two do not match (R_ratio_ngsolve.mat carries 27 frequencies while
+    sim_frequencies lists 19), so keying off config both throws away real
+    simulated points and risks a KeyError the moment someone edits that list."""
+    cached = _RATIO_FREQ_CACHE.get(id(mats))
+    if cached is not None:
+        return cached
+    points = []
+    for key in mats:
+        m = re.fullmatch(r"f_(\d+(?:\.\d+)?)kHz", key)
+        if m:
+            points.append((float(m.group(1)) * 1e3, key))
+    points.sort()
+    _RATIO_FREQ_CACHE[id(mats)] = points
+    return points
+
+
+def interpolate_ratio(freq, mats):
+    """The ratio matrix at `freq`, linearly interpolated between the two
+    simulated frequencies that bracket it.
+
+    Replaces snapping to the nearest simulated frequency, which made the ratio a
+    staircase: every harmonic between 20kHz and 50kHz got the same matrix and
+    then it jumped. R_ratio moves fast there (diagonal mean 1.44 at 20kHz to
+    3.73 at 50kHz), so that step was a large discontinuity mid-sweep.
+
+    Outside the simulated range the endpoint is held flat rather than
+    extrapolated -- extrapolating a curve this steep past its last solved point
+    would invent numbers no simulation ever produced.
+
+    Interpolation is linear in FREQUENCY. Note the grid is log-spaced
+    (1, 2, 5, 10, 20, 50 kHz ...) and the underlying curve is convex, so the
+    chord sits above the true curve between points; interpolating against
+    log10(f) would track it more closely if that is ever wanted."""
+    points = ratio_frequencies(mats)
+    if not points:
+        raise ValueError("ratio .mat has no 'f_<n>kHz' entries")
+
+    def as_ratio(m):
+        # Complex ratios (the FEMM per-ring complex L_ratio) keep their
+        # imaginary part -- it is the loss; real files stay float as before.
+        m = np.asarray(m)
+        return m.astype(complex) if np.iscomplexobj(m) else m.astype(float)
+
+    if freq <= points[0][0]:
+        return as_ratio(mats[points[0][1]])
+    if freq >= points[-1][0]:
+        return as_ratio(mats[points[-1][1]])
+
+    hi = next(i for i, (f, _) in enumerate(points) if f >= freq)
+    f_lo, k_lo = points[hi - 1]
+    f_hi, k_hi = points[hi]
+    if f_hi == f_lo:
+        return as_ratio(mats[k_lo])
+    t = (freq - f_lo) / (f_hi - f_lo)
+    lo = as_ratio(mats[k_lo])
+    return lo + t * (as_ratio(mats[k_hi]) - lo)
+
+
 def nearest_frequency(freq, frequencies):
     return min(frequencies, key=lambda f: abs(f - freq))
+
+
+# ==========================================
+# 5. Terminals connected to a LOAD
+# ==========================================
+# The solver above assumes all four terminal voltages are KNOWN (vG is a
+# source vector). This section adds the case where some terminals feed a
+# load instead: their voltages become unknowns, solved together with v and
+# i, with the load described by its nodal admittance matrix.
+#
+# Everything reuses the matrices already built above -- K, Z=R+jwL, CK, CH,
+# H and the raw C -- so a loaded solve and an all-sources solve describe the
+# same winding; only the boundary condition at the terminals differs.
+#
+# Terminal numbering follows the existing vG ordering, and the 1-BASED
+# convention of the model write-up rather than Python's 0-based one, because
+# every formula there is stated that way and silently shifting it is exactly
+# how these get mis-transcribed:
+#
+#   1 = HV,1 (start of turn 1)      3 = LV,1 (start of turn N1+1)
+#   2 = HV,2 (node N1)              4 = LV,2 (node N)
+
+def create_CGG(C, N1, N2):
+    """4x4 terminal capacitance matrix.
+
+    Only the two terminals that sit ON a node (HV,2 at node N1 and LV,2 at
+    node N) carry capacitance; HV,1 and LV,1 are the free starts of turn 1
+    and turn N1+1 with nothing attached, so rows/columns 1 and 3 are zero.
+
+    The diagonal uses the same row sum of C that create_CK() puts on its own
+    diagonal -- the total capacitance seen at that node, ground capacitance
+    included -- so the bordered system stays consistent with the original."""
+    C = np.asarray(C)
+    N = N1 + N2
+    c = C.sum(axis=1)
+    CGG = np.zeros((4, 4), dtype=complex)
+    CGG[1, 1] = c[N1 - 1]
+    CGG[1, 3] = -C[N1 - 1, N - 1]
+    CGG[3, 1] = -C[N - 1, N1 - 1]
+    CGG[3, 3] = c[N - 1]
+    return CGG
+
+
+def build_M_old(K, Z, C_K, omega, G_K=None):
+    """The (2N-2)x(2N-2) system matrix of the all-sources model:
+
+        [ K            Z   ]
+        [ jw*CK+G_K   -K'  ]
+
+    G_K is the dielectric-conductance term solve_system_spectrum() adds (a
+    frequency-dependent multiple of omega*C_K). Pass it to make a loaded solve
+    describe the SAME circuit as the existing sweep; leave it None for the
+    lossless-dielectric form the model write-up states and validates."""
+    K = np.asarray(K, dtype=complex)
+    bottom_left = 1j * omega * np.asarray(C_K, dtype=complex)
+    if G_K is not None:
+        bottom_left = bottom_left + np.asarray(G_K, dtype=complex)
+    return np.block([[K, np.asarray(Z, dtype=complex)],
+                     [bottom_left, -K.T]])
+
+
+def build_G_old(H, C_H, omega, G_H=None):
+    """The (2N-2)x4 terminal-source matrix: [H ; jw*CH+G_H]."""
+    bottom = 1j * omega * np.asarray(C_H, dtype=complex)
+    if G_H is not None:
+        bottom = bottom + np.asarray(G_H, dtype=complex)
+    return np.vstack([np.asarray(H, dtype=complex), bottom])
+
+
+def solve_loaded(omega, S, T, vS, YL, Z, C, K, H, C_K, C_H, N1, N2,
+                 G_K=None, G_H=None, loss_factor=0.0):
+    
+    """Solves the winding with terminals `S` driven by sources and terminals
+    `T` closed onto a load.
+    
+    S, T   1-based terminal numbers (see the table above); every terminal
+           must appear in exactly one of them.
+    vS     source voltages, in the same order as S.
+    YL     |T|x|T| nodal admittance of the load: the current flowing FROM the
+           terminals INTO the load is YL @ vT. A scalar is accepted for a
+           single loaded terminal.
+    Z      NxN turn impedance R + jw*L (mutual terms included).
+
+    The bordered system is
+
+        [ M_old   B ] [ v  ]   [  G_old(:,S) vS      ]
+        [ D       E ] [ i  ] = [ -jw CGG(T,S) vS     ]
+                      [ vT ]
+
+    with B = -G_old(:,T) moving the unknown-terminal terms from the
+    right-hand side to the left, and the [D E] rows stating KCL at each
+    loaded terminal: winding current in = capacitive current out + load
+    current out.
+
+    Returns (v, i, vT) as column vectors: v is the (N-2) node voltages, i the
+    N turn currents, vT the |T| solved terminal voltages (ordered like T)."""
+    N = N1 + N2
+    S0 = np.asarray(S, dtype=int) - 1
+    T0 = np.asarray(T, dtype=int) - 1
+    if set(S0.tolist()) & set(T0.tolist()):
+        raise ValueError(f"a terminal cannot be both source and load: S={S}, T={T}")
+    if sorted(S0.tolist() + T0.tolist()) != [0, 1, 2, 3]:
+        raise ValueError(f"S and T together must cover terminals 1..4, got S={S}, T={T}")
+
+    vS = np.asarray(vS, dtype=complex).reshape(-1, 1)
+    if vS.shape[0] != S0.size:
+        raise ValueError(f"vS has {vS.shape[0]} entries but S names {S0.size} terminals")
+    YL = np.atleast_2d(np.asarray(YL, dtype=complex))
+    if YL.shape != (T0.size, T0.size):
+        raise ValueError(f"YL must be {T0.size}x{T0.size} for T={T}, got {YL.shape}")
+
+    jw = 1j * omega
+    M_old = build_M_old(K, Z, C_K, omega, G_K)
+    G_old = build_G_old(H, C_H, omega, G_H)
+    CGG = create_CGG(C, N1, N2)
+    C_H = np.asarray(C_H, dtype=complex)
+    H = np.asarray(H, dtype=complex)
+
+    # Terminal admittance. loss_factor carries the same dielectric loss the
+    # G_K/G_H terms carry (they are omega*C*loss_factor in the existing
+    # sweep), applied to CGG so the loaded terminals lose energy the same way
+    # the internal nodes do. It is 0 by default: the write-up's validated
+    # formulation has a lossless dielectric, and silently adding loss would
+    # make this disagree with the reference it was checked against.
+    Y_CGG = (jw + omega * loss_factor) * CGG
+    Y_CH = (jw + omega * loss_factor) * C_H
+
+    B = -G_old[:, T0]
+    D = np.hstack([-Y_CH[:, T0].T, H[:, T0].T])
+    E = Y_CGG[np.ix_(T0, T0)] + YL
+
+    M_new = np.block([[M_old, B],
+                      [D, E]])
+    b_new = np.vstack([G_old[:, S0] @ vS,
+                       -Y_CGG[np.ix_(T0, S0)] @ vS])
+
+    x = np.linalg.solve(M_new, b_new)
+    return x[:N - 2], x[N - 2:2 * N - 2], x[2 * N - 2:]
+
+
+def assemble_vG(S, T, vS, vT):
+    """The 4x1 terminal vector in the model's own order, from the source
+    voltages and the solved load-terminal voltages. Used to replay a loaded
+    solution through the ORIGINAL all-sources solver as a cross-check."""
+    vG = np.zeros((4, 1), dtype=complex)
+    vG[np.asarray(S, dtype=int) - 1] = np.asarray(vS, dtype=complex).reshape(-1, 1)
+    vG[np.asarray(T, dtype=int) - 1] = np.asarray(vT, dtype=complex).reshape(-1, 1)
+    return vG
+
+
+def solve_floating_load(omega, vHV1, vHV2, ZL, Z, C, K, H, C_K, C_H, N1, N2,
+                        G_K=None, G_H=None, loss_factor=0.0):
+    """Case A -- HV driven, a floating load ZL bridging LV,1 and LV,2.
+
+    Returns (v, i, vLV1, vLV2, vout, iload) with vout = vLV2 - vLV1 the
+    voltage across the load and iload = i(N1+1) the current through it."""
+    G = 1.0 / ZL
+    YL = G * np.array([[1.0, -1.0], [-1.0, 1.0]], dtype=complex)
+    v, i, vT = solve_loaded(omega, [1, 2], [3, 4], [vHV1, vHV2], YL,
+                            Z, C, K, H, C_K, C_H, N1, N2, G_K, G_H, loss_factor)
+    vLV1, vLV2 = vT[0, 0], vT[1, 0]
+    return v, i, vLV1, vLV2, vLV2 - vLV1, i[N1, 0]
+
+
+def solve_grounded_load(omega, vHV1, vHV2, ZL, Z, C, K, H, C_K, C_H, N1, N2,
+                        G_K=None, G_H=None, loss_factor=0.0):
+    """Case B -- HV driven, LV,1 grounded, load ZL from LV,2 to ground.
+
+    LV,1 stays a SOURCE terminal held at 0V rather than being dropped: the
+    model always has four terminals, and grounding one is a source of value
+    zero, not a terminal that ceased to exist.
+
+    Returns (v, i, vLV2, iload)."""
+    v, i, vT = solve_loaded(omega, [1, 2, 3], [4], [vHV1, vHV2, 0.0],
+                            np.array([[1.0 / ZL]], dtype=complex),
+                            Z, C, K, H, C_K, C_H, N1, N2, G_K, G_H, loss_factor)
+    vLV2 = vT[0, 0]
+    return v, i, vLV2, vLV2 / ZL
+
+
+TERMINALS = {"primary": (1, 2), "secondary": (3, 4)}
+
+
+def make_load_config(driven, connection, vS1, vS2, ZL):
+    """Builds the (S, T, vS, YL) arguments of solve_loaded() for the usual
+    two-terminals-driven / two-terminals-loaded arrangements.
+
+    driven      'primary' (terminals 1,2 driven) or 'secondary' (3,4 driven).
+                The OTHER winding carries the load -- the model is symmetric,
+                so loading the primary is the same formulation with S and T
+                swapped, not a separate derivation.
+    connection  'floating' -> ZL bridges the two load terminals, both unknown.
+                'grounded' -> the load winding's SECOND terminal (its last turn,
+                vG node 2 or 4) is tied to 0V and ZL runs from its
+                first terminal to ground. The second terminal is the
+                node the model already takes as each winding's 0V
+                reference, so the last ring reads 0V and is right.
+    vS1, vS2    source voltages at the two driven terminals, in terminal order.
+
+    A grounded terminal stays a SOURCE of value zero rather than being removed:
+    the model always has four terminals, and grounding one is a boundary
+    condition on it, not its disappearance."""
+    if driven not in TERMINALS:
+        raise ValueError(f"driven must be 'primary' or 'secondary', got {driven!r}")
+    src = list(TERMINALS[driven])
+    load = list(TERMINALS["secondary" if driven == "primary" else "primary"])
+
+    if connection == "floating":
+        G = 1.0 / ZL
+        return src, load, [vS1, vS2], G * np.array([[1.0, -1.0], [-1.0, 1.0]], dtype=complex)
+    if connection == "grounded":
+        return (src + [load[1]], [load[0]], [vS1, vS2, 0.0],
+                np.array([[1.0 / ZL]], dtype=complex))
+    raise ValueError(f"connection must be 'floating' or 'grounded', got {connection!r}")
+
+
+def solve_with_load(omega, driven, connection, vS1, vS2, ZL,
+                    Z, C, K, H, C_K, C_H, N1, N2,
+                    G_K=None, G_H=None, loss_factor=0.0):
+    """solve_loaded() for either winding driven and the other loaded.
+
+    Returns (v, i, vT, vload, iload) where vload is the voltage ACROSS the
+    load and iload the current THROUGH it.
+
+    iload comes from the load law (vload/ZL) rather than by picking a winding
+    current out of `i` by index: the two agree to solver precision (the tests
+    check exactly that), but the index of the loaded winding's first turn
+    changes with which side is driven, and reading it off the load itself
+    cannot get that wrong."""
+    S, T, vS, YL = make_load_config(driven, connection, vS1, vS2, ZL)
+    v, i, vT = solve_loaded(omega, S, T, vS, YL, Z, C, K, H, C_K, C_H, N1, N2,
+                            G_K, G_H, loss_factor)
+    vload = (vT[1, 0] - vT[0, 0]) if connection == "floating" else vT[0, 0]
+    return v, i, vT, vload, vload / ZL
+
+
+# The two reference nodes excluded from `v` (the last turn of each winding)
+# are the terminals HV,2 and LV,2 -- entries 1 and 3 of vG. get_turn_voltage()
+# reports them as 0V, which is right only when those terminals are driven at
+# zero. When a terminal is SOLVED (a loaded winding), its real potential is the
+# vG entry, and forcing it to 0 puts a false jump of the whole winding voltage
+# across its last turn. These variants read that entry instead.
+REFERENCE_TERMINAL_ENTRY = {"primary": 1, "secondary": 3}
+
+
+def get_turn_voltage_with_terminals(v_array, vg_array, winding, turn_number, N1, N2):
+    """get_turn_voltage(), except the reference node of each winding returns
+    its terminal potential from vg_array (4, ...) instead of zeros."""
+    idx = turn_voltage_index(winding, turn_number, N1, N2)
+    if idx is None:
+        return np.asarray(vg_array[REFERENCE_TERMINAL_ENTRY[winding]])
+    return v_array[idx]
+
+
+def get_turn_voltage_freq_with_terminals(v_freq_list, vg_freq_list, winding,
+                                         turn_number, N1, N2):
+    """get_turn_voltage_freq(), except the reference node of each winding
+    returns its terminal phasor from vg_freq_list (one (4,1) vG per
+    frequency) instead of zeros."""
+    idx = turn_voltage_index(winding, turn_number, N1, N2)
+    if idx is None:
+        entry = REFERENCE_TERMINAL_ENTRY[winding]
+        return np.array([vg[entry, 0] for vg in vg_freq_list])
+    return np.array([v[idx, 0] for v in v_freq_list])
+
+
+def load_impedance(omega, RL, LL, CL=0.0):
+    """Series R-L-C load: ZL = RL + jw*LL + 1/(jw*CL). CL = 0 leaves the
+    capacitor out, so RL/LL-only loads are unchanged; RL = LL = 0 with CL > 0
+    is a purely capacitive load."""
+    ZL = RL + 1j * omega * LL
+    if CL:
+        ZL = ZL + 1.0 / (1j * omega * CL)
+    return ZL
+
+
+def solve_loaded_spectrum(frequencies, amplitudes, driven, connection, vS1, vS2,
+                          RL, LL, C, R, L, K, H, C_K, C_H, N1, N2, CL=0.0):
+    """The loaded-model counterpart of solve_system_spectrum(): one
+    solve_with_load() per harmonic, driving `driven`'s two terminals with
+    (vS1, vS2) * amplitude and loading the other winding with the series
+    impedance ZL = RL + jw*LL + 1/(jw*CL). CL = 0 means no capacitor (not an
+    open circuit): the load is then just RL + jw*LL.
+
+    Z and the dielectric loss are rebuilt per frequency EXACTLY as
+    solve_system_spectrum() builds them -- interpolated R_ratio, the
+    optional core-loss term, and dielectric_conductances() -- so any
+    difference from the all-sources sweep is the load, not a different
+    circuit.
+
+    Returns (v_list, i_list, vload, iload, vT, vG_list):
+        v_list, i_list  per-frequency node voltages / branch currents
+        vload, iload    1D arrays: voltage across / current through the load
+        vT              solved load-terminal voltages, one column per frequency
+        vG_list         per-frequency 4x1 terminal vector: applied sources in
+                        their slots, SOLVED load-terminal voltages in theirs --
+                        what vG would have to be for the all-sources model to
+                        reproduce this state."""
+    v_list, i_list, vload_list, iload_list, vT_list, vG_list = [], [], [], [], [], []
+    for freq, amp in zip(frequencies, amplitudes):
+        omega = 2 * np.pi * freq
+        R_f, L_f = branch_RL(freq, R, L)
+        Z = R_f + 1j * omega * L_f
+        G_K, G_H, loss = dielectric_conductances(freq, C_K, C_H)
+        ZL = load_impedance(omega, RL, LL, CL)
+        if ZL == 0:
+            ZL = 1e-12  # a literal short would divide by zero in YL
+
+        v, i, vT, vload, iload = solve_with_load(
+            omega, driven, connection, vS1 * amp, vS2 * amp, ZL,
+            Z, C, K, H, C_K, C_H, N1, N2, G_K, G_H, loss)
+        S, T, vS, _YL = make_load_config(driven, connection, vS1 * amp, vS2 * amp, ZL)
+        v_list.append(v)
+        i_list.append(i)
+        vload_list.append(vload)
+        iload_list.append(iload)
+        vT_list.append(vT)
+        vG_list.append(assemble_vG(S, T, vS, vT))
+    return (v_list, i_list, np.array(vload_list), np.array(iload_list),
+            np.hstack(vT_list) if vT_list else np.zeros((0, 0)), vG_list)
+
+
+# ==========================================
+# R_ratio source: the R_ratio .mat file (default) or the Fr/Gr formula
+# ==========================================
+# Both solve_system_spectrum() and solve_loaded_spectrum() take their AC/DC
+# resistance ratio from r_ratio_at(). By default that interpolates the loaded
+# R_ratio file exactly as before; set_r_ratio_source() swaps in another
+# provider (e.g. fr_gr_r_ratio_matrix) without either solver changing.
+_r_ratio_source = None
+
+
+def set_r_ratio_source(source):
+    """source: None to use the R_ratio .mat file (interpolate_ratio), or a
+    callable freq -> (N, N) R_ratio matrix."""
+    global _r_ratio_source
+    _r_ratio_source = source
+
+
+def r_ratio_at(freq):
+    """The R_ratio matrix at freq from the active source."""
+    if _r_ratio_source is not None:
+        return _r_ratio_source(freq)
+    return interpolate_ratio(freq, Resistance_ratio)
+
+
+def litz_r_ratio(freq, strand_diameter_m, n_strands, n_turns, window_height_m, sigma):
+    """R_ac/R_dc of one litz winding from Ferreira's F_R (skin) and G_R
+    (proximity) factors:
+
+        R_ac/R_dc = 2*F_R + 2 * n^2 * G_R * <H^2>/I^2
+
+    calculate_Fr/Gr follow the time-averaged-power convention (F_R -> 0.5 at
+    low frequency), hence the factors 2. The field is Dowell's 1D leakage
+    field of ampere-turn-balanced windings in a window of height h: within a
+    winding it rises linearly to N*I/h, so <H^2> = (N*I/h)^2 / 3 whatever the
+    number of layers. It is the LOADED-transformer field (magnetizing
+    ampere-turns cancelled); a winding excited alone also sees the gap's
+    fringing field, which this does not include."""
+    if freq <= 0:
+        return 1.0
+    Fr = float(calculate_Fr(strand_diameter_m, freq, sigma))
+    Gr = float(calculate_Gr(strand_diameter_m, freq, sigma))
+    return 2.0 * Fr + (2.0 / 3.0) * n_strands ** 2 * Gr * (n_turns / window_height_m) ** 2
+
+
+def fr_gr_r_ratio_matrix(freq, N1, N2, primary, secondary, window_height_m):
+    """(N, N) diagonal R_ratio from litz_r_ratio(), in the same form as the
+    R_ratio .mat files (primary rows first). primary/secondary: dicts with
+    strand_diameter_m, n_strands, sigma."""
+    rp = litz_r_ratio(freq, primary["strand_diameter_m"], primary["n_strands"],
+                      N1, window_height_m, primary["sigma"])
+    rs = litz_r_ratio(freq, secondary["strand_diameter_m"], secondary["n_strands"],
+                      N2, window_height_m, secondary["sigma"])
+    return np.diag(np.concatenate([np.full(N1, rp), np.full(N2, rs)]))
+
+
+# ==========================================
+# Core loss: complex permeability on the magnetizing inductance
+# ==========================================
+# Both solvers use  L_eff(f) = L + core_delta_L(f).  core_delta_L is
+# zero unless set_core_model() installs a model, so results are unchanged by
+# default. The model only touches the MAGNETIZING part of L (the core flux
+# every turn links), not the leakage, and only through the core's share of the
+# magnetizing reluctance (the air gap is in series and lossless).
+MU0_SWF = 4e-7 * np.pi
+_core_model = None
+
+
+def set_core_model(model):
+    """model: None (no core loss) or a callable freq -> (N, N) complex dL."""
+    global _core_model
+    _core_model = model
+
+
+def core_delta_L(freq):
+    """The complex inductance correction at freq from the active core model
+    (0 when there is none)."""
+    if _core_model is None:
+        return 0.0
+    return _core_model(freq)
+
+
+def lamination_material_mu(freq, mu_r, sigma, thickness_m):
+    """Complex relative permeability of the lamination MATERIAL (before the
+    stacking factor): mu_lam = mu_r * tanh(k d/2)/(k d/2), k = (1+j)/delta
+    (e^{jwt} phasors, so Im(mu) < 0 is a LOSS)."""
+    if freq <= 0:
+        return complex(mu_r)
+    delta = np.sqrt(2.0 / (2 * np.pi * freq * MU0_SWF * mu_r * sigma))
+    z = (1 + 1j) / delta * thickness_m / 2.0
+    return mu_r * np.tanh(z) / z
+
+
+def lamination_mu(freq, mu_r, sigma, thickness_m, stacking):
+    """Effective complex relative permeability of a laminated core:
+    lamination_material_mu() then the stacking factor,
+    mu_eff = 1 + stacking * (mu_lam - 1)."""
+    return 1.0 + stacking * (lamination_material_mu(freq, mu_r, sigma, thickness_m) - 1.0)
+
+
+# Names a user's mu_r(f) expression may use (no builtins, so nothing else is
+# reachable): f in Hz, w = 2*pi*f, j the imaginary unit, plus math functions.
+_MU_EXPR_NAMES = {
+    "pi": np.pi, "j": 1j, "sqrt": np.sqrt, "exp": np.exp, "log": np.log,
+    "log10": np.log10, "tanh": np.tanh, "tan": np.tan, "sin": np.sin, "cos": np.cos,
+    "abs": np.abs, "real": np.real, "imag": np.imag, "np": np,
+}
+
+
+def compile_mu_expression(expr, name="mu_r(f)", **constants):
+    """A user-written relative permeability mu_r(f) -> callable freq -> complex.
+
+    The expression is Python syntax in the variable f (Hz); w = 2*pi*f, j
+    (imaginary unit), pi, sqrt, exp, log, log10, tanh, sin, cos, tan, abs,
+    real, imag and np are available, plus any **constants (e.g. mu_r=30000).
+    Example: "mu_r / (1 + j*f/200e3)". With e^{jwt} phasors a LOSSY material
+    has Im(mu) < 0. Raises ValueError for a syntax error or a value that is
+    not a finite number at f = 0 and 1 kHz."""
+    try:
+        code = compile(expr, f"<{name}>", "eval")
+    except SyntaxError as exc:
+        raise ValueError(f"{name} syntax error: {exc.msg}") from None
+
+    def mu(freq):
+        # f = 0 is evaluated at 1 nHz: the DC value is the reference mu_r(0),
+        # and expressions like x*tanh(x)/x are 0/0 at exactly f = 0.
+        freq = max(float(freq), 1e-9)
+        ns = dict(_MU_EXPR_NAMES, **constants)
+        ns.update(f=freq, w=2 * np.pi * freq)
+        return complex(eval(code, {"__builtins__": {}}, ns))
+
+    for test_f in (0.0, 1e3):
+        try:
+            value = mu(test_f)
+        except Exception as exc:  # noqa: BLE001 -- any failure is the user's expression
+            raise ValueError(f"{name} fails at f={test_f:g} Hz: {exc}") from None
+        if not np.isfinite(value):
+            raise ValueError(f"{name} is not finite at f={test_f:g} Hz")
+    return mu
+
+
+def scale_real_mu(mu_func, g_func):
+    """A permeability whose REAL part is scaled by g(f) while its imaginary
+    part (the loss) is kept: mu(f) = g(f)*Re(mu_func(f)) + j*Im(mu_func(f))."""
+    def mu(freq):
+        m = mu_func(freq)
+        return g_func(freq) * m.real + 1j * m.imag
+    return mu
+
+
+def magnetizing_factor_mu(freq, x, mu_func, stacking):
+    """L_m(f) / L_m(0) for core and gap in series, for ANY core material
+    permeability mu_func(f) (complex): the stacking factor makes
+    mu_eff = 1 + stacking*(mu - 1), then 1 / (x * mu_eff(0)/mu_eff(f) + 1 - x)."""
+    eff = lambda f: 1.0 + stacking * (mu_func(f) - 1.0)
+    return 1.0 / (x * eff(0.0) / eff(freq) + 1.0 - x)
+
+
+def core_loss_delta_L_mu(freq, L_m, x, mu_func, stacking):
+    """L_m * (F(f) - 1) for any material permeability mu_func(f)."""
+    return L_m * (magnetizing_factor_mu(freq, x, mu_func, stacking) - 1.0)
+
+
+def core_reluctance_share(path_m, gap_m, mu_r, stacking):
+    """x = R_core / (R_core + R_gap) at DC for a core of mean path length
+    path_m in series with an air gap gap_m (same cross-section)."""
+    mu_eff = 1.0 + stacking * (mu_r - 1.0)
+    r_core = path_m / mu_eff
+    return r_core / (r_core + gap_m)
+
+
+def magnetizing_factor(freq, x, mu_r, sigma, thickness_m, stacking):
+    """L_m(f) / L_m(0) for core and gap in series:
+    1 / (x * mu_eff(0)/mu_eff(f) + 1 - x). Complex: its imaginary part
+    (negative) is the core loss."""
+    m = lamination_mu(freq, mu_r, sigma, thickness_m, stacking) / \
+        lamination_mu(0.0, mu_r, sigma, thickness_m, stacking)
+    return 1.0 / (x / m + 1.0 - x)
+
+
+def magnetizing_matrix(L, N1, N2):
+    """Turn-level magnetizing inductance L_m = A_L * ones(N, N), with A_L the
+    mean primary-secondary mutual of L (two turns on different windings share
+    almost only core flux). At winding level this is the T-model split:
+    N1^2 * A_L = (N1/N2) * M."""
+    A_L = float(np.mean(np.asarray(L)[:N1, N1:N1 + N2]))
+    return np.full(np.asarray(L).shape, A_L)
+
+
+def core_loss_delta_L(freq, L_m, x, mu_r, sigma, thickness_m, stacking):
+    """L_m * (F(f) - 1): what the core's complex permeability adds to the
+    inductance matrix at freq (complex; 0 at DC)."""
+    return L_m * (magnetizing_factor(freq, x, mu_r, sigma, thickness_m, stacking) - 1.0)
+
+
+# ==========================================
+# Branch R and L per frequency (both solvers)
+# ==========================================
+#     R_f = R_ratio(f) * R
+#     L_f = L + core_delta_L(f)
+# element-wise. There is no inductance ratio: the inductance matrix is used
+# as loaded, and its only frequency dependence is the optional analytic core
+# term (magnetizing part only).
+
+
+def branch_RL(freq, R, L):
+    """(R_f, L_f) of the turn branches at freq."""
+    return r_ratio_at(freq) * R, L + core_delta_L(freq)

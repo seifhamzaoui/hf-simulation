@@ -41,6 +41,13 @@ a full replacement of the CPU solve -- treat this as an experiment in
 convergence quality first, wall-clock speed second, until proven otherwise
 by direct comparison against the CPU version's timings.
 """
+# Cap OpenBLAS threads BEFORE numpy/netgen/ngsolve load: with its default
+# (16 on this PC) OpenBLAS fails to allocate its buffers when NGSolve loads
+# ("Memory allocation still failed after 10 retries", exit 0xC0000409);
+# 8 is the largest count that works. An OPENBLAS_NUM_THREADS you set wins.
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
+
 import sys
 import time
 
@@ -62,6 +69,7 @@ from simulation_ngsolve_litz_ratio import (  # noqa: E402
 )
 from config import sim_frequencies  # noqa: E402
 import config as _config  # noqa: E402
+import project_paths as pp  # noqa: E402
 
 from ngsolve import HCurl, GridFunction, BilinearForm, LinearForm, curl, dx, Integrate, Conj, InnerProduct  # noqa: E402
 
@@ -294,8 +302,8 @@ def run_ratio_sweep_gpu(frequencies_hz=None, count=None, primary_count=None, sec
     R_ratio_mats["frequencies_hz"] = np.array(frequencies_hz).reshape(1, -1)
     L_ratio_mats["frequencies_hz"] = np.array(frequencies_hz).reshape(1, -1)
 
-    r_path = os.path.join(MATRIX_DIR, "R_ratio_ngsolve_gpu.mat")
-    l_path = os.path.join(MATRIX_DIR, "L_ratio_ngsolve_gpu.mat")
+    r_path = pp.ensure_dir(pp.output_file(MATRIX_DIR, "R_ratio_ngsolve_gpu.mat"))
+    l_path = pp.output_file(MATRIX_DIR, "L_ratio_ngsolve_gpu.mat")
     savemat(r_path, R_ratio_mats)
     savemat(l_path, L_ratio_mats)
     print(f"Saved {r_path}, {l_path}")

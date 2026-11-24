@@ -1,0 +1,13 @@
+﻿python.exe : Nuitka-Options: Used command line options:
+Au caractère Ligne:1 : 302
++ ... tch {} } }; & ".venv\Scripts\python.exe" -m nuitka --standalone --one ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Nuitka-Options:...d line options::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Nuitka-Options:   --standalone --onefile --enable-plugin=tk-inter --output-dir=build_nuitka --assume-yes-for-downloads 
+--low-memory --jobs=4 --nofollow-import-to=cupy,cupyx,IPython,scipy.optimize,scipy.stats,scipy.integrate,scipy.interpol
+ate,scipy.spatial,scipy.ndimage,scipy.signal,scipy.cluster,scipy.odr,scipy.datasets,scipy.differentiate 
+simulation_ui.py
+Nuitka: Starting Python compilation with:
+Nuitka:   Version '4.2.2' on Python 3.14 (flavor 'CPython Official') commercial grade 'not installed'.

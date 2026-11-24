@@ -75,6 +75,13 @@ solve (sigma_eff divides by the winding's Litz fill_factor), summed over
 the 3 sampled turns -- independent of the AC solve/loading condition.
 """
 
+# Cap OpenBLAS threads BEFORE numpy/netgen/ngsolve load: with its default
+# (16 on this PC) OpenBLAS fails to allocate its buffers when NGSolve loads
+# ("Memory allocation still failed after 10 retries", exit 0xC0000409);
+# 8 is the largest count that works. An OPENBLAS_NUM_THREADS you set wins.
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
+
 import os
 
 import numpy as np
@@ -84,6 +91,7 @@ from netgen.occ import OCCGeometry, Box, Pnt, Glue
 from ngsolve import Mesh, HCurl, GridFunction, BilinearForm, LinearForm, curl, dx, Integrate, Conj, InnerProduct
 
 import simulation_ngsolve as sim
+import project_paths as pp
 import simulation_ngsolve_litz as lz
 from config import sim_frequencies
 import config as _config
@@ -207,68 +215,35 @@ J_primary_bundle_names = []
 J_secondary_bundle_names = []
 
 
-def _solve_combined(mesh, Ldom, J_primary_bundle, J_secondary_bundle, I_primary, I_secondary,
-                     freq_hz, order=1, reg_factor=1e-4, core_fill_factor_aware=True):
-    """Solves the primary-alone and secondary-alone unit-current fields
-    (A_p, A_s) at a given frequency, then reconstructs the COMBINED
-    (reversed/opposing, ampere-turn-balanced -- see module docstring)
-    field as the linear combination A = I_primary*A_p + I_secondary*A_s --
-    valid because the curl-curl operator is linear, so this is exactly
-    the same physical field the old single combined-RHS solve produced,
-    just decomposed by source. Solving two RHS instead of one costs only
-    one extra back-substitution against the SAME factorization (like
-    simulation_ngsolve.run_inductance()'s N-ring loop), not a second
-    factorization.
+def _solve_field_triple(mesh, Ldom, J_primary_bundle, J_secondary_bundle, I_primary, I_secondary,
+                         freq_hz, order=1, reg_factor=1e-4, core_fill_factor_aware=True):
+    """Shared core of _solve_combined(): builds the (possibly complex, Litz-
+    /lamination-homogenized) material model, factors the curl-curl system
+    ONCE, solves the primary-alone and secondary-alone unit-current fields
+    (A_p, A_s), and returns the raw self/mutual energy triple
 
-    Returns (L_primary, L_secondary, Rac_loss_primary, Rac_loss_secondary):
+        M_pp = Integral(nu*curl(A_p).curl(A_p)*energy_weight)
+        M_ps = Integral(nu*curl(A_p).curl(A_s)*energy_weight)
+        M_ss = Integral(nu*curl(A_s).curl(A_s)*energy_weight)
 
-    L_* are each bundle's own apparent self-linkage under the combined
-    loading condition -- algebraically identical to the old
-    L=Integral(A.J)dV/I^2 identity (verified via reciprocity: since A_p
-    solves a(A_p,v)=Integral(J_primary.v), Integral(A.J_primary)dV =
-    a(A, A_p) for the SAME bilinear form a(u,v)=Integral(nu*curl(u).curl(v))
-    used to assemble the system) -- EXCEPT the energy form a(.,.) used
-    here can be evaluated with a fill_factor-weighted nu*energy_weight
-    instead of raw nu, which the old A.J form could not do (J is zero
-    outside the conductors, so it can't "see" the core at all -- weighting
-    requires the field-energy form, evaluated over the whole mesh).
+    together with the COMBINED field gfA = I_primary*A_p + I_secondary*A_s
+    (needed for the loss-density integral), nu itself (needed for Im(nu)),
+    and is_complex (freq_hz==0 uses a real FES, so there's no Im(nu) to
+    take). Factored out of _solve_combined so a caller that needs the raw
+    (Lp, Ls, M) triple directly -- e.g. simulation_ngsolve_full_winding.py's
+    magnetizing/leakage split, which needs Lp/Ls/M individually rather than
+    _solve_combined's I_primary/I_secondary-ratio-dependent "apparent self-
+    inductance under this specific loading" pair (singular when either I
+    is 0, which the individual Lp/Ls extraction would otherwise need) --
+    can reuse the exact same field solve without re-deriving it.
     core_fill_factor_aware=True (default): config.py's
     MATERIALS["Core"]["ac"]["fill_factor"] multiplies the Core's AND
-    entrefer's share of that energy integral (windings/air stay weight
-    1.0) when computing L_primary/L_secondary -- mirrors
-    simulation_ngsolve.run_inductance()'s same flag. mu_r itself is left
-    exactly as core_mu_effective()/complex_mu_litz() already compute it
-    (raw, undiluted) -- this function never edits permeability, only how
-    L is extracted from the solved field afterward.
-
-    Rac_loss_* are UNAFFECTED by core_fill_factor_aware -- computed a
-    DIFFERENT way, per explicit request, to get a "real" (always
-    non-negative) Rac instead of the -w*Im(L_complex) identity applied to
-    a combined/loaded solve -- that identity's cross term (reflected
-    impedance from the OTHER winding, see the "reflected impedance"
-    explanation given this session) can legitimately go negative under a
-    fixed, idealized real current ratio, which is why the ratio was
-    dipping below 1.0 in the 5-20kHz band.
-
-    Instead, Rac_loss_* integrates the LOCAL physical loss density
-        p_loss = (w/2) * Im(nu) * |B|^2,  B = curl(A)
-    restricted (via definedon) to ONLY that winding's own conductor
-    material -- a real dissipated power can never be negative, so this
-    is manifestly free of the reflected-impedance sign issue, at the cost
-    of no longer being expressible as a simple correction to Rdc via
-    superposition alone (it's the ACTUAL loss in that winding's own
-    copper, under this specific combined-loading field solution). This
-    integral only ever touches ringp.*/rings.* regions -- it was never
-    core-weighted to begin with, so it already reflects only the
-    WINDINGS' own Litz fill_factor (via complex_mu_litz -> nu, same as
-    always), independent of the core's fill_factor entirely.
-        R_ac_from_loss = 2*P_loss_winding / I_winding^2
-    The factor of 2 assumes I=1A is a peak (not RMS) amplitude, consistent
-    with every other unit-current convention in this codebase -- NOT yet
-    empirically cross-checked against the already-validated isolated
-    single-ring Rac from simulation_ngsolve_litz.py; do that check before
-    trusting the absolute scale here (see this function's caller for the
-    flagged caveat)."""
+    entrefer's share of the M_pp/M_ps/M_ss energy integrals (windings/air
+    stay weight 1.0) -- mirrors simulation_ngsolve.run_inductance()'s same
+    flag. mu_r itself is left exactly as core_mu_effective()/
+    complex_mu_litz() already compute it (raw, undiluted) -- this function
+    never edits permeability, only how the triple is extracted from the
+    solved field afterward."""
     mu_complex_p = lz.complex_mu_litz(freq_hz, lz.LITZ_PARAMS["ringp"]["strand_diameter_m"], sim.MATERIALS["ringp"]["sigma"])
     mu_complex_s = lz.complex_mu_litz(freq_hz, lz.LITZ_PARAMS["rings"]["strand_diameter_m"], sim.MATERIALS["ringp"]["sigma"])
     mu_complex_core = lz.core_mu_effective(freq_hz)
@@ -323,6 +298,70 @@ def _solve_combined(mesh, Ldom, J_primary_bundle, J_secondary_bundle, I_primary,
     M_pp = Integrate(nu * InnerProduct(curl(gfA_p), curl(gfA_p)) * energy_weight, mesh)
     M_ps = Integrate(nu * InnerProduct(curl(gfA_p), curl(gfA_s)) * energy_weight, mesh)
     M_ss = Integrate(nu * InnerProduct(curl(gfA_s), curl(gfA_s)) * energy_weight, mesh)
+
+    return M_pp, M_ps, M_ss, gfA, nu, is_complex
+
+
+def _solve_combined(mesh, Ldom, J_primary_bundle, J_secondary_bundle, I_primary, I_secondary,
+                     freq_hz, order=1, reg_factor=1e-4, core_fill_factor_aware=True):
+    """Solves the primary-alone and secondary-alone unit-current fields
+    (A_p, A_s) at a given frequency (via _solve_field_triple), then
+    reconstructs the COMBINED (reversed/opposing, ampere-turn-balanced --
+    see module docstring) field as the linear combination
+    A = I_primary*A_p + I_secondary*A_s -- valid because the curl-curl
+    operator is linear, so this is exactly the same physical field the old
+    single combined-RHS solve produced, just decomposed by source. Solving
+    two RHS instead of one costs only one extra back-substitution against
+    the SAME factorization (like simulation_ngsolve.run_inductance()'s
+    N-ring loop), not a second factorization.
+
+    Returns (L_primary, L_secondary, Rac_loss_primary, Rac_loss_secondary):
+
+    L_* are each bundle's own apparent self-linkage under the combined
+    loading condition -- algebraically identical to the old
+    L=Integral(A.J)dV/I^2 identity (verified via reciprocity: since A_p
+    solves a(A_p,v)=Integral(J_primary.v), Integral(A.J_primary)dV =
+    a(A, A_p) for the SAME bilinear form a(u,v)=Integral(nu*curl(u).curl(v))
+    used to assemble the system) -- EXCEPT the energy form a(.,.) used
+    here can be evaluated with a fill_factor-weighted nu*energy_weight
+    instead of raw nu, which the old A.J form could not do (J is zero
+    outside the conductors, so it can't "see" the core at all -- weighting
+    requires the field-energy form, evaluated over the whole mesh).
+    core_fill_factor_aware=True (default): see _solve_field_triple()'s own
+    docstring -- forwarded straight through, applies only to L_primary/
+    L_secondary here.
+
+    Rac_loss_* are UNAFFECTED by core_fill_factor_aware -- computed a
+    DIFFERENT way, per explicit request, to get a "real" (always
+    non-negative) Rac instead of the -w*Im(L_complex) identity applied to
+    a combined/loaded solve -- that identity's cross term (reflected
+    impedance from the OTHER winding, see the "reflected impedance"
+    explanation given this session) can legitimately go negative under a
+    fixed, idealized real current ratio, which is why the ratio was
+    dipping below 1.0 in the 5-20kHz band.
+
+    Instead, Rac_loss_* integrates the LOCAL physical loss density
+        p_loss = (w/2) * Im(nu) * |B|^2,  B = curl(A)
+    restricted (via definedon) to ONLY that winding's own conductor
+    material -- a real dissipated power can never be negative, so this
+    is manifestly free of the reflected-impedance sign issue, at the cost
+    of no longer being expressible as a simple correction to Rdc via
+    superposition alone (it's the ACTUAL loss in that winding's own
+    copper, under this specific combined-loading field solution). This
+    integral only ever touches ringp.*/rings.* regions -- it was never
+    core-weighted to begin with, so it already reflects only the
+    WINDINGS' own Litz fill_factor (via complex_mu_litz -> nu, same as
+    always), independent of the core's fill_factor entirely.
+        R_ac_from_loss = 2*P_loss_winding / I_winding^2
+    The factor of 2 assumes I=1A is a peak (not RMS) amplitude, consistent
+    with every other unit-current convention in this codebase -- NOT yet
+    empirically cross-checked against the already-validated isolated
+    single-ring Rac from simulation_ngsolve_litz.py; do that check before
+    trusting the absolute scale here (see this function's caller for the
+    flagged caveat)."""
+    M_pp, M_ps, M_ss, gfA, nu, is_complex = _solve_field_triple(
+        mesh, Ldom, J_primary_bundle, J_secondary_bundle, I_primary, I_secondary,
+        freq_hz, order, reg_factor, core_fill_factor_aware)
 
     L_primary = (I_primary * M_pp + I_secondary * M_ps) / I_primary ** 2
     L_secondary = (I_primary * M_ps + I_secondary * M_ss) / I_secondary ** 2
@@ -475,8 +514,8 @@ def run_ratio_sweep(frequencies_hz=None, count=None, primary_count=None, seconda
     R_ratio_mats["frequencies_hz"] = np.array(frequencies_hz).reshape(1, -1)
     L_ratio_mats["frequencies_hz"] = np.array(frequencies_hz).reshape(1, -1)
 
-    r_path = os.path.join(MATRIX_DIR, "R_ratio_ngsolve.mat")
-    l_path = os.path.join(MATRIX_DIR, "L_ratio_ngsolve.mat")
+    r_path = pp.ensure_dir(pp.output_file(MATRIX_DIR, "R_ratio_ngsolve.mat"))
+    l_path = pp.output_file(MATRIX_DIR, "L_ratio_ngsolve.mat")
     savemat(r_path, R_ratio_mats)
     savemat(l_path, L_ratio_mats)
     print(f"Saved {r_path} (diagonal, femm-format), {l_path} (full (N,N), NOT diagonal -- preserves mutual terms)")
@@ -496,7 +535,7 @@ def run_ratio_sweep(frequencies_hz=None, count=None, primary_count=None, seconda
                     key = f"f_{sim.freq_label(freq_hz / 1e3)}"
                     out[key] = R_ratio_mats[key] * R_dc_matrix
                 out["frequencies_hz"] = R_ratio_mats["frequencies_hz"]
-                r_ac_path = os.path.join(MATRIX_DIR, "DCR_ac_corrected.mat")
+                r_ac_path = pp.output_file(MATRIX_DIR, "DCR_ac_corrected.mat")
                 savemat(r_ac_path, out)
                 print(f"Saved {r_ac_path}")
     else:
@@ -515,7 +554,7 @@ def run_ratio_sweep(frequencies_hz=None, count=None, primary_count=None, seconda
                     key = f"f_{sim.freq_label(freq_hz / 1e3)}"
                     out[key] = L_ratio_mats[key] * L_dc_matrix
                 out["frequencies_hz"] = L_ratio_mats["frequencies_hz"]
-                l_ac_path = os.path.join(MATRIX_DIR, "induc_ac_corrected.mat")
+                l_ac_path = pp.output_file(MATRIX_DIR, "induc_ac_corrected.mat")
                 savemat(l_ac_path, out)
                 print(f"Saved {l_ac_path}")
     else:

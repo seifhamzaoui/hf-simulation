@@ -56,6 +56,13 @@ assuming it wins -- CG convergence for the mu_r=20000 curl-curl system in
 particular may need many iterations without a stronger preconditioner
 than plain Jacobi.
 """
+# Cap OpenBLAS threads BEFORE numpy/netgen/ngsolve load: with its default
+# (16 on this PC) OpenBLAS fails to allocate its buffers when NGSolve loads
+# ("Memory allocation still failed after 10 retries", exit 0xC0000409);
+# 8 is the largest count that works. An OPENBLAS_NUM_THREADS you set wins.
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "8")
+
 import re
 import sys
 import time
@@ -150,10 +157,14 @@ def run_capacitance_gpu():
     core.maxh = 0.004
     other_solids = {name: s for name, s in solids.items() if not (name is not None and re.match(r"^Core\d*$", name))}
     all_solids = [core] + list(other_solids.values())
-    for s in other_solids.values():
-        s.mat(s.name)
-        if s.name in conductors:
-            s.faces.name = s.name
+    # Name from the DICT KEY, not from querying s.name -- load_solids() sums
+    # same-named solids into a COMPOUND and OCC refuses to read .name off one
+    # ("Cannot query properties of compound shapes"). Mirrors the same fix in
+    # simulation_ngsolve.run_capacitance(); see its comment for the detail.
+    for name, s in other_solids.items():
+        s.mat(name)
+        if name in conductors:
+            s.faces.name = name
             s.maxh = 0.004
         else:
             s.maxh = 0.015
@@ -180,7 +191,7 @@ def run_capacitance_gpu():
             "Core": sim.MATERIALS["ringp"]["eps_r"],  # solved as a plain copper conductor net for this stage
             "pinsulator.*": sim.MATERIALS["pinsulator"]["eps_r"],
             "sinsulator.*": sim.MATERIALS["sinsulator"]["eps_r"],
-            "primary_secondary_insulation": sim.MATERIALS["primary_secondary_insulation"]["eps_r"],
+            "primary_secondary_insulation[0-9]*": sim.MATERIALS["primary_secondary_insulation"]["eps_r"],
             "p_layer insulator": sim.MATERIALS["p_layer insulator"]["eps_r"],
             "s_layer insulator": sim.MATERIALS["s_layer insulator"]["eps_r"],
         },
@@ -691,7 +702,7 @@ def run_inductance_gpu(test_rings=None, entrefer_maxh=None, entrefer_solid_maxh=
 
     if core_fill_factor_aware:
         core_fill_factor = sim.CORE_AC["fill_factor"]
-        energy_weight = mesh.MaterialCF({"Core": core_fill_factor, "entrefer": core_fill_factor}, default=1.0)
+        energy_weight = mesh.MaterialCF({"Core": core_fill_factor}, default=1.0)
     else:
         energy_weight = 1.0
 

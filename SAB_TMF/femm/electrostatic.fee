@@ -1,0 +1,4798 @@
+[Format]      =  1
+[Precision]   =  1e-008
+[MinAngle]    =  30
+[DoSmartMesh] =  1
+[Depth]       =  60
+[LengthUnits] =  millimeters
+[ProblemType] =  planar
+[Coordinates] =  cartesian
+[Comment]     =  "Add comments here."
+[PointProps]   = 0
+[BdryProps]   = 1
+  <BeginBdry>
+    <BdryName> = "V=0"
+    <BdryType> = 0
+    <Vs> = 0
+    <qs> = 0
+    <c0> = 0
+    <c1> = 0
+  <EndBdry>
+[BlockProps]  = 14
+  <BeginBlock>
+    <BlockName> = "Core"
+    <ex> = 1
+    <ey> = 1
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "pinsulator"
+    <ex> = 1.25
+    <ey> = 1.25
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "primary_secondary_insulation"
+    <ex> = 1.2
+    <ey> = 1.2
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "ringp"
+    <ex> = 1
+    <ey> = 1
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "rings"
+    <ex> = 1
+    <ey> = 1
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "sinsulator"
+    <ex> = 1.25
+    <ey> = 1.25
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "air"
+    <ex> = 1
+    <ey> = 1
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "e1"
+    <ex> = 0.37737277525645235
+    <ey> = 0.37737277525645235
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "e2"
+    <ex> = 7.7200304346442108
+    <ey> = 7.7200304346442108
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "e3"
+    <ex> = 0.069449425895143593
+    <ey> = 0.069449425895143593
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "e4"
+    <ex> = 23.31949550539958
+    <ey> = 23.31949550539958
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "e5"
+    <ex> = 0.026883543752277105
+    <ey> = 0.026883543752277105
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "e6"
+    <ex> = 63.839650875508823
+    <ey> = 63.839650875508823
+    <qv> = 0
+  <EndBlock>
+  <BeginBlock>
+    <BlockName> = "e7"
+    <ex> = 0.0070407582729502555
+    <ey> = 0.0070407582729502555
+    <qv> = 0
+  <EndBlock>
+[ConductorProps]  = 190
+  <BeginConductor>
+    <ConductorName> = "ringp1"
+    <Vc> = 833.05212953469595
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp10"
+    <Vc> = 399.34528017582937
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp11"
+    <Vc> = 344.33316850618138
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp12"
+    <Vc> = 288.41914317671569
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp13"
+    <Vc> = 231.94556761407324
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp14"
+    <Vc> = 175.18287423283093
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp15"
+    <Vc> = 118.17494600406495
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp16"
+    <Vc> = 60.455646808571821
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp17"
+    <Vc> = 0
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp2"
+    <Vc> = 788.37622905137687
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp3"
+    <Vc> = 744.21960852054599
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp4"
+    <Vc> = 699.38619845784092
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp5"
+    <Vc> = 653.27802588658471
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp6"
+    <Vc> = 605.61883352464383
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp7"
+    <Vc> = 556.33119147498815
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp8"
+    <Vc> = 505.46284590802418
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "ringp9"
+    <Vc> = 453.12013484412017
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings1"
+    <Vc> = 17169.055907896396
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings10"
+    <Vc> = 16522.013201685302
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings100"
+    <Vc> = 8000.9782105859813
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings101"
+    <Vc> = 7891.1969124898105
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings102"
+    <Vc> = 7780.5911464113815
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings103"
+    <Vc> = 7669.2052228954017
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings104"
+    <Vc> = 7557.0832350612136
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings105"
+    <Vc> = 7444.2605656405785
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings106"
+    <Vc> = 7330.7829110984248
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings107"
+    <Vc> = 7216.7107567415705
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings108"
+    <Vc> = 7102.088720465812
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings109"
+    <Vc> = 6986.9682105696447
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings11"
+    <Vc> = 16444.969833313076
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings110"
+    <Vc> = 6871.4101073635375
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings111"
+    <Vc> = 6755.4748184956643
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings112"
+    <Vc> = 6639.2268151166054
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings113"
+    <Vc> = 6522.7293415359809
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings114"
+    <Vc> = 6406.0503404183182
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings115"
+    <Vc> = 6289.2839818708881
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings116"
+    <Vc> = 6172.5133172360183
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings117"
+    <Vc> = 6055.8235127459675
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings118"
+    <Vc> = 5939.3256433191509
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings119"
+    <Vc> = 5823.1324562856935
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings12"
+    <Vc> = 16366.996241144954
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings120"
+    <Vc> = 5707.3645942443336
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings121"
+    <Vc> = 5592.17303236514
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings122"
+    <Vc> = 5477.7212024081427
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings123"
+    <Vc> = 5364.1999431712547
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings124"
+    <Vc> = 5251.8331121253377
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings125"
+    <Vc> = 5140.8885931879295
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings126"
+    <Vc> = 5031.6982657714334
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings127"
+    <Vc> = 4924.674338294627
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings128"
+    <Vc> = 4820.3319621345772
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings129"
+    <Vc> = 4719.3414033044128
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings13"
+    <Vc> = 16288.110314579033
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings130"
+    <Vc> = 4614.9909727334943
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings131"
+    <Vc> = 4507.5236178360374
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings132"
+    <Vc> = 4397.5553356646269
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings133"
+    <Vc> = 4285.5559767293162
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings134"
+    <Vc> = 4171.909289848868
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings135"
+    <Vc> = 4056.9259106448048
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings136"
+    <Vc> = 3940.8652789654079
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings137"
+    <Vc> = 3823.9596711535337
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings138"
+    <Vc> = 3706.4025225794239
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings139"
+    <Vc> = 3588.361015470633
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings14"
+    <Vc> = 16208.328277600684
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings140"
+    <Vc> = 3469.9801987332426
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings141"
+    <Vc> = 3351.3942023042437
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings142"
+    <Vc> = 3232.729352307636
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings143"
+    <Vc> = 3114.0929947970571
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings144"
+    <Vc> = 2995.5751864464419
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings145"
+    <Vc> = 2877.2699094560458
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings146"
+    <Vc> = 2759.2684993052817
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings147"
+    <Vc> = 2641.648153657582
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings148"
+    <Vc> = 2524.4715529796117
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings149"
+    <Vc> = 2407.8057371083423
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings15"
+    <Vc> = 16127.675679660815
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings150"
+    <Vc> = 2291.7223649087168
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings151"
+    <Vc> = 2176.278201168866
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings152"
+    <Vc> = 2061.5224601587734
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings153"
+    <Vc> = 1947.5104297521245
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings154"
+    <Vc> = 1834.2972908096017
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings155"
+    <Vc> = 1721.9330502197649
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings156"
+    <Vc> = 1610.4617828185771
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings157"
+    <Vc> = 1499.9305465726052
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings158"
+    <Vc> = 1390.3964064671416
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings159"
+    <Vc> = 1281.9053152382196
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings16"
+    <Vc> = 16046.186631280623
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings160"
+    <Vc> = 1174.5069291928116
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings161"
+    <Vc> = 1068.2555173034261
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings162"
+    <Vc> = 963.21245640775942
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings163"
+    <Vc> = 859.43859491396711
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings164"
+    <Vc> = 757.00975535313592
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings165"
+    <Vc> = 656.00676657416057
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings166"
+    <Vc> = 556.52403801575861
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings167"
+    <Vc> = 458.67543413118568
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings168"
+    <Vc> = 362.61310728001865
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings169"
+    <Vc> = 268.49272183080228
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings17"
+    <Vc> = 15963.884682206821
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings170"
+    <Vc> = 176.52163654930658
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings171"
+    <Vc> = 86.932183531979391
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings172"
+    <Vc> = 0
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings18"
+    <Vc> = 15880.787891138325
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings19"
+    <Vc> = 15796.932646113795
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings2"
+    <Vc> = 17101.679474639313
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings20"
+    <Vc> = 15712.35599882637
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings21"
+    <Vc> = 15627.084987455954
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings22"
+    <Vc> = 15541.146802851466
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings23"
+    <Vc> = 15454.575221482761
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings24"
+    <Vc> = 15367.417384472876
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings25"
+    <Vc> = 15279.712879890665
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings26"
+    <Vc> = 15191.500645781225
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings27"
+    <Vc> = 15102.840448473022
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings28"
+    <Vc> = 15013.795056611702
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings29"
+    <Vc> = 14924.419249508021
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings3"
+    <Vc> = 17033.056770580217
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings30"
+    <Vc> = 14834.773288338323
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings31"
+    <Vc> = 14744.92898836558
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings32"
+    <Vc> = 14654.965123734199
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings33"
+    <Vc> = 14564.969293303246
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings34"
+    <Vc> = 14475.015564747997
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings35"
+    <Vc> = 14385.204770923439
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings36"
+    <Vc> = 14295.638979463016
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings37"
+    <Vc> = 14206.43811985602
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings38"
+    <Vc> = 14117.724722661762
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings39"
+    <Vc> = 14029.645761994845
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings4"
+    <Vc> = 16963.266038860544
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings40"
+    <Vc> = 13942.375619356795
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings41"
+    <Vc> = 13856.116857905365
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings42"
+    <Vc> = 13771.111028006499
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings43"
+    <Vc> = 13687.687669559893
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings44"
+    <Vc> = 13594.117558310169
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings45"
+    <Vc> = 13497.781368518788
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings46"
+    <Vc> = 13399.232724016681
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings47"
+    <Vc> = 13298.89400008632
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings48"
+    <Vc> = 13197.112762146924
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings49"
+    <Vc> = 13094.157383037009
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings5"
+    <Vc> = 16892.355396148418
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings50"
+    <Vc> = 12990.256992056589
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings51"
+    <Vc> = 12885.603592272171
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings52"
+    <Vc> = 12780.358295584721
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings53"
+    <Vc> = 12674.663495101207
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings54"
+    <Vc> = 12568.643370045045
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings55"
+    <Vc> = 12462.405468900344
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings56"
+    <Vc> = 12356.054878191797
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings57"
+    <Vc> = 12249.683205615875
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings58"
+    <Vc> = 12143.363182763684
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings59"
+    <Vc> = 12037.18225270674
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings6"
+    <Vc> = 16820.35197492829
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings60"
+    <Vc> = 11931.212131956723
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings61"
+    <Vc> = 11825.506269823998
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings62"
+    <Vc> = 11720.132586492207
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings63"
+    <Vc> = 11615.15284868936
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings64"
+    <Vc> = 11510.618607840885
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings65"
+    <Vc> = 11406.582072355608
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings66"
+    <Vc> = 11303.08786741338
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings67"
+    <Vc> = 11200.182919097953
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings68"
+    <Vc> = 11097.90068319656
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings69"
+    <Vc> = 10996.273297722419
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings7"
+    <Vc> = 16747.273876902651
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings70"
+    <Vc> = 10895.345637499533
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings71"
+    <Vc> = 10795.15253231496
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings72"
+    <Vc> = 10695.735081204439
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings73"
+    <Vc> = 10597.126288027141
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings74"
+    <Vc> = 10499.37061323444
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings75"
+    <Vc> = 10402.502891089707
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings76"
+    <Vc> = 10306.555084436524
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings77"
+    <Vc> = 10211.559553706937
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings78"
+    <Vc> = 10117.573498669119
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings79"
+    <Vc> = 10024.654389146001
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings8"
+    <Vc> = 16673.17620063826
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings80"
+    <Vc> = 9932.8606121274806
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings81"
+    <Vc> = 9842.2649495434944
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings82"
+    <Vc> = 9753.0000539118082
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings83"
+    <Vc> = 9665.2126656123273
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings84"
+    <Vc> = 9579.1046079699299
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings85"
+    <Vc> = 9494.9734529814632
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings86"
+    <Vc> = 9413.322057485444
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings87"
+    <Vc> = 9324.360073262993
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings88"
+    <Vc> = 9232.3612192763921
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings89"
+    <Vc> = 9137.9219994252926
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings9"
+    <Vc> = 16598.088452866199
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings90"
+    <Vc> = 9041.4495033922231
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings91"
+    <Vc> = 8943.2060141493566
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings92"
+    <Vc> = 8843.3812081970627
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings93"
+    <Vc> = 8742.1344190248547
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings94"
+    <Vc> = 8639.5795190926419
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings95"
+    <Vc> = 8535.799232298783
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings96"
+    <Vc> = 8430.8855899158316
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings97"
+    <Vc> = 8324.8900732309248
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings98"
+    <Vc> = 8217.8699218556576
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "rings99"
+    <Vc> = 8109.8843396687007
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+  <BeginConductor>
+    <ConductorName> = "core"
+    <Vc> = 0
+    <qc> = 0
+    <ConductorType> = 1
+  <EndConductor>
+[NumPoints] = 1576
+-39.573185529384475	82.099999999999994	0	0	0
+-39.573185529384475	84.200000000000003	0	0	0
+-38.372746984149373	84.200000000000003	0	0	0
+-38.372746984149373	82.099999999999994	0	0	0
+108.37274698414937	82.099999999999994	0	0	0
+109.57318552938449	82.099999999999994	0	0	0
+108.37274698414937	84.200000000000003	0	0	0
+109.57318552938449	84.200000000000003	0	0	0
+-39.573185529384475	84.700000000000003	0	0	0
+-39.573185529384475	86.799999999999997	0	0	0
+-38.372746984149373	86.799999999999997	0	0	0
+-38.372746984149373	84.700000000000003	0	0	0
+108.37274698414937	84.700000000000003	0	0	0
+109.57318552938449	84.700000000000003	0	0	0
+108.37274698414937	86.799999999999997	0	0	0
+109.57318552938449	86.799999999999997	0	0	0
+-39.573185529384475	87.299999999999997	0	0	0
+-39.573185529384475	89.400000000000006	0	0	0
+-38.372746984149373	89.400000000000006	0	0	0
+-38.372746984149373	87.299999999999997	0	0	0
+108.37274698414937	87.299999999999997	0	0	0
+109.57318552938449	87.299999999999997	0	0	0
+108.37274698414937	89.400000000000006	0	0	0
+109.57318552938449	89.400000000000006	0	0	0
+-39.573185529384475	89.900000000000006	0	0	0
+-39.573185529384475	92	0	0	0
+-38.372746984149373	92	0	0	0
+-38.372746984149373	89.900000000000006	0	0	0
+108.37274698414937	89.900000000000006	0	0	0
+109.57318552938449	89.900000000000006	0	0	0
+108.37274698414937	92	0	0	0
+109.57318552938449	92	0	0	0
+-39.573185529384475	92.5	0	0	0
+-39.573185529384475	94.599999999999994	0	0	0
+-38.372746984149373	94.599999999999994	0	0	0
+-38.372746984149373	92.5	0	0	0
+108.37274698414937	92.5	0	0	0
+109.57318552938449	92.5	0	0	0
+108.37274698414937	94.599999999999994	0	0	0
+109.57318552938449	94.599999999999994	0	0	0
+-39.573185529384475	95.099999999999994	0	0	0
+-39.573185529384475	97.200000000000003	0	0	0
+-38.372746984149373	97.200000000000003	0	0	0
+-38.372746984149373	95.099999999999994	0	0	0
+108.37274698414937	95.099999999999994	0	0	0
+109.57318552938449	95.099999999999994	0	0	0
+108.37274698414937	97.200000000000003	0	0	0
+109.57318552938449	97.200000000000003	0	0	0
+-39.573185529384475	97.700000000000003	0	0	0
+-39.573185529384475	99.799999999999997	0	0	0
+-38.372746984149373	99.799999999999997	0	0	0
+-38.372746984149373	97.700000000000003	0	0	0
+108.37274698414937	97.700000000000003	0	0	0
+109.57318552938449	97.700000000000003	0	0	0
+108.37274698414937	99.799999999999997	0	0	0
+109.57318552938449	99.799999999999997	0	0	0
+-39.573185529384475	100.3	0	0	0
+-39.573185529384475	102.40000000000001	0	0	0
+-38.372746984149373	102.40000000000001	0	0	0
+-38.372746984149373	100.3	0	0	0
+108.37274698414937	100.3	0	0	0
+109.57318552938449	100.3	0	0	0
+108.37274698414937	102.40000000000001	0	0	0
+109.57318552938449	102.40000000000001	0	0	0
+-39.573185529384475	102.90000000000001	0	0	0
+-39.573185529384475	105	0	0	0
+-38.372746984149373	105	0	0	0
+-38.372746984149373	102.90000000000001	0	0	0
+108.37274698414937	102.90000000000001	0	0	0
+109.57318552938449	102.90000000000001	0	0	0
+108.37274698414937	105	0	0	0
+109.57318552938449	105	0	0	0
+-39.573185529384475	105.5	0	0	0
+-39.573185529384475	107.59999999999999	0	0	0
+-38.372746984149373	107.59999999999999	0	0	0
+-38.372746984149373	105.5	0	0	0
+108.37274698414937	105.5	0	0	0
+109.57318552938449	105.5	0	0	0
+108.37274698414937	107.59999999999999	0	0	0
+109.57318552938449	107.59999999999999	0	0	0
+-39.573185529384475	108.09999999999999	0	0	0
+-39.573185529384475	110.2	0	0	0
+-38.372746984149373	110.2	0	0	0
+-38.372746984149373	108.09999999999999	0	0	0
+108.37274698414937	108.09999999999999	0	0	0
+109.57318552938449	108.09999999999999	0	0	0
+108.37274698414937	110.2	0	0	0
+109.57318552938449	110.2	0	0	0
+-39.573185529384475	110.7	0	0	0
+-39.573185529384475	112.8	0	0	0
+-38.372746984149373	112.8	0	0	0
+-38.372746984149373	110.7	0	0	0
+108.37274698414937	110.7	0	0	0
+109.57318552938449	110.7	0	0	0
+108.37274698414937	112.8	0	0	0
+109.57318552938449	112.8	0	0	0
+-39.573185529384475	113.3	0	0	0
+-39.573185529384475	115.40000000000001	0	0	0
+-38.372746984149373	115.40000000000001	0	0	0
+-38.372746984149373	113.3	0	0	0
+108.37274698414937	113.3	0	0	0
+109.57318552938449	113.3	0	0	0
+108.37274698414937	115.40000000000001	0	0	0
+109.57318552938449	115.40000000000001	0	0	0
+-39.573185529384475	115.90000000000001	0	0	0
+-39.573185529384475	118	0	0	0
+-38.372746984149373	118	0	0	0
+-38.372746984149373	115.90000000000001	0	0	0
+108.37274698414937	115.90000000000001	0	0	0
+109.57318552938449	115.90000000000001	0	0	0
+108.37274698414937	118	0	0	0
+109.57318552938449	118	0	0	0
+-39.573185529384475	118.5	0	0	0
+-39.573185529384475	120.59999999999999	0	0	0
+-38.372746984149373	120.59999999999999	0	0	0
+-38.372746984149373	118.5	0	0	0
+108.37274698414937	118.5	0	0	0
+109.57318552938449	118.5	0	0	0
+108.37274698414937	120.59999999999999	0	0	0
+109.57318552938449	120.59999999999999	0	0	0
+-39.573185529384475	121.09999999999999	0	0	0
+-39.573185529384475	123.2	0	0	0
+-38.372746984149373	123.2	0	0	0
+-38.372746984149373	121.09999999999999	0	0	0
+108.37274698414937	121.09999999999999	0	0	0
+109.57318552938449	121.09999999999999	0	0	0
+108.37274698414937	123.2	0	0	0
+109.57318552938449	123.2	0	0	0
+-39.573185529384475	123.7	0	0	0
+-39.573185529384475	125.8	0	0	0
+-38.372746984149373	125.8	0	0	0
+-38.372746984149373	123.7	0	0	0
+108.37274698414937	123.7	0	0	0
+109.57318552938449	123.7	0	0	0
+108.37274698414937	125.8	0	0	0
+109.57318552938449	125.8	0	0	0
+-39.573185529384475	126.3	0	0	0
+-39.573185529384475	128.40000000000001	0	0	0
+-38.372746984149373	128.40000000000001	0	0	0
+-38.372746984149373	126.3	0	0	0
+108.37274698414937	126.3	0	0	0
+109.57318552938449	126.3	0	0	0
+108.37274698414937	128.40000000000001	0	0	0
+109.57318552938449	128.40000000000001	0	0	0
+-39.573185529384475	128.90000000000001	0	0	0
+-39.573185529384475	131	0	0	0
+-38.372746984149373	131	0	0	0
+-38.372746984149373	128.90000000000001	0	0	0
+108.37274698414937	128.90000000000001	0	0	0
+109.57318552938449	128.90000000000001	0	0	0
+108.37274698414937	131	0	0	0
+109.57318552938449	131	0	0	0
+-39.573185529384475	131.5	0	0	0
+-39.573185529384475	133.59999999999999	0	0	0
+-38.372746984149373	133.59999999999999	0	0	0
+-38.372746984149373	131.5	0	0	0
+108.37274698414937	131.5	0	0	0
+109.57318552938449	131.5	0	0	0
+108.37274698414937	133.59999999999999	0	0	0
+109.57318552938449	133.59999999999999	0	0	0
+-39.573185529384475	134.09999999999999	0	0	0
+-39.573185529384475	136.19999999999999	0	0	0
+-38.372746984149373	136.19999999999999	0	0	0
+-38.372746984149373	134.09999999999999	0	0	0
+108.37274698414937	134.09999999999999	0	0	0
+109.57318552938449	134.09999999999999	0	0	0
+108.37274698414937	136.19999999999999	0	0	0
+109.57318552938449	136.19999999999999	0	0	0
+-39.573185529384475	136.69999999999999	0	0	0
+-39.573185529384475	138.80000000000001	0	0	0
+-38.372746984149373	138.80000000000001	0	0	0
+-38.372746984149373	136.69999999999999	0	0	0
+108.37274698414937	136.69999999999999	0	0	0
+109.57318552938449	136.69999999999999	0	0	0
+108.37274698414937	138.80000000000001	0	0	0
+109.57318552938449	138.80000000000001	0	0	0
+-39.573185529384475	139.30000000000001	0	0	0
+-39.573185529384475	141.40000000000001	0	0	0
+-38.372746984149373	141.40000000000001	0	0	0
+-38.372746984149373	139.30000000000001	0	0	0
+108.37274698414937	139.30000000000001	0	0	0
+109.57318552938449	139.30000000000001	0	0	0
+108.37274698414937	141.40000000000001	0	0	0
+109.57318552938449	141.40000000000001	0	0	0
+-39.573185529384475	141.90000000000001	0	0	0
+-39.573185529384475	144	0	0	0
+-38.372746984149373	144	0	0	0
+-38.372746984149373	141.90000000000001	0	0	0
+108.37274698414937	141.90000000000001	0	0	0
+109.57318552938449	141.90000000000001	0	0	0
+108.37274698414937	144	0	0	0
+109.57318552938449	144	0	0	0
+-39.573185529384475	144.5	0	0	0
+-39.573185529384475	146.59999999999999	0	0	0
+-38.372746984149373	146.59999999999999	0	0	0
+-38.372746984149373	144.5	0	0	0
+108.37274698414937	144.5	0	0	0
+109.57318552938449	144.5	0	0	0
+108.37274698414937	146.59999999999999	0	0	0
+109.57318552938449	146.59999999999999	0	0	0
+-39.573185529384475	147.09999999999999	0	0	0
+-39.573185529384475	149.19999999999999	0	0	0
+-38.372746984149373	149.19999999999999	0	0	0
+-38.372746984149373	147.09999999999999	0	0	0
+108.37274698414937	147.09999999999999	0	0	0
+109.57318552938449	147.09999999999999	0	0	0
+108.37274698414937	149.19999999999999	0	0	0
+109.57318552938449	149.19999999999999	0	0	0
+-39.573185529384475	149.69999999999999	0	0	0
+-39.573185529384475	151.80000000000001	0	0	0
+-38.372746984149373	151.80000000000001	0	0	0
+-38.372746984149373	149.69999999999999	0	0	0
+108.37274698414937	149.69999999999999	0	0	0
+109.57318552938449	149.69999999999999	0	0	0
+108.37274698414937	151.80000000000001	0	0	0
+109.57318552938449	151.80000000000001	0	0	0
+-39.573185529384475	152.30000000000001	0	0	0
+-39.573185529384475	154.40000000000001	0	0	0
+-38.372746984149373	154.40000000000001	0	0	0
+-38.372746984149373	152.30000000000001	0	0	0
+108.37274698414937	152.30000000000001	0	0	0
+109.57318552938449	152.30000000000001	0	0	0
+108.37274698414937	154.40000000000001	0	0	0
+109.57318552938449	154.40000000000001	0	0	0
+-39.573185529384475	154.90000000000001	0	0	0
+-39.573185529384475	157	0	0	0
+-38.372746984149373	157	0	0	0
+-38.372746984149373	154.90000000000001	0	0	0
+108.37274698414937	154.90000000000001	0	0	0
+109.57318552938449	154.90000000000001	0	0	0
+108.37274698414937	157	0	0	0
+109.57318552938449	157	0	0	0
+-39.573185529384475	157.5	0	0	0
+-39.573185529384475	159.59999999999999	0	0	0
+-38.372746984149373	159.59999999999999	0	0	0
+-38.372746984149373	157.5	0	0	0
+108.37274698414937	157.5	0	0	0
+109.57318552938449	157.5	0	0	0
+108.37274698414937	159.59999999999999	0	0	0
+109.57318552938449	159.59999999999999	0	0	0
+-39.573185529384475	160.09999999999999	0	0	0
+-39.573185529384475	162.19999999999999	0	0	0
+-38.372746984149373	162.19999999999999	0	0	0
+-38.372746984149373	160.09999999999999	0	0	0
+108.37274698414937	160.09999999999999	0	0	0
+109.57318552938449	160.09999999999999	0	0	0
+108.37274698414937	162.19999999999999	0	0	0
+109.57318552938449	162.19999999999999	0	0	0
+-39.573185529384475	162.69999999999999	0	0	0
+-39.573185529384475	164.80000000000001	0	0	0
+-38.372746984149373	164.80000000000001	0	0	0
+-38.372746984149373	162.69999999999999	0	0	0
+108.37274698414937	162.69999999999999	0	0	0
+109.57318552938449	162.69999999999999	0	0	0
+108.37274698414937	164.80000000000001	0	0	0
+109.57318552938449	164.80000000000001	0	0	0
+-39.573185529384475	165.30000000000001	0	0	0
+-39.573185529384475	167.40000000000001	0	0	0
+-38.372746984149373	167.40000000000001	0	0	0
+-38.372746984149373	165.30000000000001	0	0	0
+108.37274698414937	165.30000000000001	0	0	0
+109.57318552938449	165.30000000000001	0	0	0
+108.37274698414937	167.40000000000001	0	0	0
+109.57318552938449	167.40000000000001	0	0	0
+-39.573185529384475	167.90000000000001	0	0	0
+-39.573185529384475	170	0	0	0
+-38.372746984149373	170	0	0	0
+-38.372746984149373	167.90000000000001	0	0	0
+108.37274698414937	167.90000000000001	0	0	0
+109.57318552938449	167.90000000000001	0	0	0
+108.37274698414937	170	0	0	0
+109.57318552938449	170	0	0	0
+-39.573185529384475	170.5	0	0	0
+-39.573185529384475	172.59999999999999	0	0	0
+-38.372746984149373	172.59999999999999	0	0	0
+-38.372746984149373	170.5	0	0	0
+108.37274698414937	170.5	0	0	0
+109.57318552938449	170.5	0	0	0
+108.37274698414937	172.59999999999999	0	0	0
+109.57318552938449	172.59999999999999	0	0	0
+-39.573185529384475	173.09999999999999	0	0	0
+-39.573185529384475	175.19999999999999	0	0	0
+-38.372746984149373	175.19999999999999	0	0	0
+-38.372746984149373	173.09999999999999	0	0	0
+108.37274698414937	173.09999999999999	0	0	0
+109.57318552938449	173.09999999999999	0	0	0
+108.37274698414937	175.19999999999999	0	0	0
+109.57318552938449	175.19999999999999	0	0	0
+-39.573185529384475	175.69999999999999	0	0	0
+-39.573185529384475	177.80000000000001	0	0	0
+-38.372746984149373	177.80000000000001	0	0	0
+-38.372746984149373	175.69999999999999	0	0	0
+108.37274698414937	175.69999999999999	0	0	0
+109.57318552938449	175.69999999999999	0	0	0
+108.37274698414937	177.80000000000001	0	0	0
+109.57318552938449	177.80000000000001	0	0	0
+-39.573185529384475	178.30000000000001	0	0	0
+-39.573185529384475	180.40000000000001	0	0	0
+-38.372746984149373	180.40000000000001	0	0	0
+-38.372746984149373	178.30000000000001	0	0	0
+108.37274698414937	178.30000000000001	0	0	0
+109.57318552938449	178.30000000000001	0	0	0
+108.37274698414937	180.40000000000001	0	0	0
+109.57318552938449	180.40000000000001	0	0	0
+-39.573185529384475	180.90000000000001	0	0	0
+-39.573185529384475	183	0	0	0
+-38.372746984149373	183	0	0	0
+-38.372746984149373	180.90000000000001	0	0	0
+108.37274698414937	180.90000000000001	0	0	0
+109.57318552938449	180.90000000000001	0	0	0
+108.37274698414937	183	0	0	0
+109.57318552938449	183	0	0	0
+-39.573185529384475	183.5	0	0	0
+-39.573185529384475	185.59999999999999	0	0	0
+-38.372746984149373	185.59999999999999	0	0	0
+-38.372746984149373	183.5	0	0	0
+108.37274698414937	183.5	0	0	0
+109.57318552938449	183.5	0	0	0
+108.37274698414937	185.59999999999999	0	0	0
+109.57318552938449	185.59999999999999	0	0	0
+-39.573185529384475	186.09999999999999	0	0	0
+-39.573185529384475	188.19999999999999	0	0	0
+-38.372746984149373	188.19999999999999	0	0	0
+-38.372746984149373	186.09999999999999	0	0	0
+108.37274698414937	186.09999999999999	0	0	0
+109.57318552938449	186.09999999999999	0	0	0
+108.37274698414937	188.19999999999999	0	0	0
+109.57318552938449	188.19999999999999	0	0	0
+-39.573185529384475	188.69999999999999	0	0	0
+-39.573185529384475	190.80000000000001	0	0	0
+-38.372746984149373	190.80000000000001	0	0	0
+-38.372746984149373	188.69999999999999	0	0	0
+108.37274698414937	188.69999999999999	0	0	0
+109.57318552938449	188.69999999999999	0	0	0
+108.37274698414937	190.80000000000001	0	0	0
+109.57318552938449	190.80000000000001	0	0	0
+-39.573185529384475	191.30000000000001	0	0	0
+-39.573185529384475	193.40000000000001	0	0	0
+-38.372746984149373	193.40000000000001	0	0	0
+-38.372746984149373	191.30000000000001	0	0	0
+108.37274698414937	191.30000000000001	0	0	0
+109.57318552938449	191.30000000000001	0	0	0
+108.37274698414937	193.40000000000001	0	0	0
+109.57318552938449	193.40000000000001	0	0	0
+-39.573185529384475	193.90000000000001	0	0	0
+-39.573185529384475	196	0	0	0
+-38.372746984149373	196	0	0	0
+-38.372746984149373	193.90000000000001	0	0	0
+108.37274698414937	193.90000000000001	0	0	0
+109.57318552938449	193.90000000000001	0	0	0
+108.37274698414937	196	0	0	0
+109.57318552938449	196	0	0	0
+-39.573185529384475	196.5	0	0	0
+-39.573185529384475	198.59999999999999	0	0	0
+-38.372746984149373	198.59999999999999	0	0	0
+-38.372746984149373	196.5	0	0	0
+108.37274698414937	196.5	0	0	0
+109.57318552938449	196.5	0	0	0
+108.37274698414937	198.59999999999999	0	0	0
+109.57318552938449	198.59999999999999	0	0	0
+-39.573185529384475	199.09999999999999	0	0	0
+-39.573185529384475	201.19999999999999	0	0	0
+-38.372746984149373	201.19999999999999	0	0	0
+-38.372746984149373	199.09999999999999	0	0	0
+108.37274698414937	199.09999999999999	0	0	0
+109.57318552938449	199.09999999999999	0	0	0
+108.37274698414937	201.19999999999999	0	0	0
+109.57318552938449	201.19999999999999	0	0	0
+-39.573185529384475	201.69999999999999	0	0	0
+-39.573185529384475	203.80000000000001	0	0	0
+-38.372746984149373	203.80000000000001	0	0	0
+-38.372746984149373	201.69999999999999	0	0	0
+108.37274698414937	201.69999999999999	0	0	0
+109.57318552938449	201.69999999999999	0	0	0
+108.37274698414937	203.80000000000001	0	0	0
+109.57318552938449	203.80000000000001	0	0	0
+-39.573185529384475	204.30000000000001	0	0	0
+-39.573185529384475	206.40000000000001	0	0	0
+-38.372746984149373	206.40000000000001	0	0	0
+-38.372746984149373	204.30000000000001	0	0	0
+108.37274698414937	204.30000000000001	0	0	0
+109.57318552938449	204.30000000000001	0	0	0
+108.37274698414937	206.40000000000001	0	0	0
+109.57318552938449	206.40000000000001	0	0	0
+-39.573185529384475	206.90000000000001	0	0	0
+-39.573185529384475	209	0	0	0
+-38.372746984149373	209	0	0	0
+-38.372746984149373	206.90000000000001	0	0	0
+108.37274698414937	206.90000000000001	0	0	0
+109.57318552938449	206.90000000000001	0	0	0
+108.37274698414937	209	0	0	0
+109.57318552938449	209	0	0	0
+-39.573185529384475	209.5	0	0	0
+-39.573185529384475	211.59999999999999	0	0	0
+-38.372746984149373	211.59999999999999	0	0	0
+-38.372746984149373	209.5	0	0	0
+108.37274698414937	209.5	0	0	0
+109.57318552938449	209.5	0	0	0
+108.37274698414937	211.59999999999999	0	0	0
+109.57318552938449	211.59999999999999	0	0	0
+-39.573185529384475	212.09999999999999	0	0	0
+-39.573185529384475	214.19999999999999	0	0	0
+-38.372746984149373	214.19999999999999	0	0	0
+-38.372746984149373	212.09999999999999	0	0	0
+108.37274698414937	212.09999999999999	0	0	0
+109.57318552938449	212.09999999999999	0	0	0
+108.37274698414937	214.19999999999999	0	0	0
+109.57318552938449	214.19999999999999	0	0	0
+-39.573185529384475	214.69999999999999	0	0	0
+-39.573185529384475	216.80000000000001	0	0	0
+-38.372746984149373	216.80000000000001	0	0	0
+-38.372746984149373	214.69999999999999	0	0	0
+108.37274698414937	214.69999999999999	0	0	0
+109.57318552938449	214.69999999999999	0	0	0
+108.37274698414937	216.80000000000001	0	0	0
+109.57318552938449	216.80000000000001	0	0	0
+-39.573185529384475	217.30000000000001	0	0	0
+-39.573185529384475	219.40000000000001	0	0	0
+-38.372746984149373	219.40000000000001	0	0	0
+-38.372746984149373	217.30000000000001	0	0	0
+108.37274698414937	217.30000000000001	0	0	0
+109.57318552938449	217.30000000000001	0	0	0
+108.37274698414937	219.40000000000001	0	0	0
+109.57318552938449	219.40000000000001	0	0	0
+-39.573185529384475	219.90000000000001	0	0	0
+-39.573185529384475	222	0	0	0
+-38.372746984149373	222	0	0	0
+-38.372746984149373	219.90000000000001	0	0	0
+108.37274698414937	219.90000000000001	0	0	0
+109.57318552938449	219.90000000000001	0	0	0
+108.37274698414937	222	0	0	0
+109.57318552938449	222	0	0	0
+-39.573185529384475	222.5	0	0	0
+-39.573185529384475	224.59999999999999	0	0	0
+-38.372746984149373	224.59999999999999	0	0	0
+-38.372746984149373	222.5	0	0	0
+108.37274698414937	222.5	0	0	0
+109.57318552938449	222.5	0	0	0
+108.37274698414937	224.59999999999999	0	0	0
+109.57318552938449	224.59999999999999	0	0	0
+-39.573185529384475	225.09999999999999	0	0	0
+-39.573185529384475	227.19999999999999	0	0	0
+-38.372746984149373	227.19999999999999	0	0	0
+-38.372746984149373	225.09999999999999	0	0	0
+108.37274698414937	225.09999999999999	0	0	0
+109.57318552938449	225.09999999999999	0	0	0
+108.37274698414937	227.19999999999999	0	0	0
+109.57318552938449	227.19999999999999	0	0	0
+-39.573185529384475	227.69999999999999	0	0	0
+-39.573185529384475	229.80000000000001	0	0	0
+-38.372746984149373	229.80000000000001	0	0	0
+-38.372746984149373	227.69999999999999	0	0	0
+108.37274698414937	227.69999999999999	0	0	0
+109.57318552938449	227.69999999999999	0	0	0
+108.37274698414937	229.80000000000001	0	0	0
+109.57318552938449	229.80000000000001	0	0	0
+-39.573185529384475	230.30000000000001	0	0	0
+-39.573185529384475	232.40000000000001	0	0	0
+-38.372746984149373	232.40000000000001	0	0	0
+-38.372746984149373	230.30000000000001	0	0	0
+108.37274698414937	230.30000000000001	0	0	0
+109.57318552938449	230.30000000000001	0	0	0
+108.37274698414937	232.40000000000001	0	0	0
+109.57318552938449	232.40000000000001	0	0	0
+-39.573185529384475	232.90000000000001	0	0	0
+-39.573185529384475	235	0	0	0
+-38.372746984149373	235	0	0	0
+-38.372746984149373	232.90000000000001	0	0	0
+108.37274698414937	232.90000000000001	0	0	0
+109.57318552938449	232.90000000000001	0	0	0
+108.37274698414937	235	0	0	0
+109.57318552938449	235	0	0	0
+-39.573185529384475	235.5	0	0	0
+-39.573185529384475	237.59999999999999	0	0	0
+-38.372746984149373	237.59999999999999	0	0	0
+-38.372746984149373	235.5	0	0	0
+108.37274698414937	235.5	0	0	0
+109.57318552938449	235.5	0	0	0
+108.37274698414937	237.59999999999999	0	0	0
+109.57318552938449	237.59999999999999	0	0	0
+-39.573185529384475	238.09999999999999	0	0	0
+-39.573185529384475	240.19999999999999	0	0	0
+-38.372746984149373	240.19999999999999	0	0	0
+-38.372746984149373	238.09999999999999	0	0	0
+108.37274698414937	238.09999999999999	0	0	0
+109.57318552938449	238.09999999999999	0	0	0
+108.37274698414937	240.19999999999999	0	0	0
+109.57318552938449	240.19999999999999	0	0	0
+-39.573185529384475	240.69999999999999	0	0	0
+-39.573185529384475	242.80000000000001	0	0	0
+-38.372746984149373	242.80000000000001	0	0	0
+-38.372746984149373	240.69999999999999	0	0	0
+108.37274698414937	240.69999999999999	0	0	0
+109.57318552938449	240.69999999999999	0	0	0
+108.37274698414937	242.80000000000001	0	0	0
+109.57318552938449	242.80000000000001	0	0	0
+-39.573185529384475	243.30000000000001	0	0	0
+-39.573185529384475	245.40000000000001	0	0	0
+-38.372746984149373	245.40000000000001	0	0	0
+-38.372746984149373	243.30000000000001	0	0	0
+108.37274698414937	243.30000000000001	0	0	0
+109.57318552938449	243.30000000000001	0	0	0
+108.37274698414937	245.40000000000001	0	0	0
+109.57318552938449	245.40000000000001	0	0	0
+-39.573185529384475	245.90000000000001	0	0	0
+-39.573185529384475	248	0	0	0
+-38.372746984149373	248	0	0	0
+-38.372746984149373	245.90000000000001	0	0	0
+108.37274698414937	245.90000000000001	0	0	0
+109.57318552938449	245.90000000000001	0	0	0
+108.37274698414937	248	0	0	0
+109.57318552938449	248	0	0	0
+-39.573185529384475	248.5	0	0	0
+-39.573185529384475	250.59999999999999	0	0	0
+-38.372746984149373	250.59999999999999	0	0	0
+-38.372746984149373	248.5	0	0	0
+108.37274698414937	248.5	0	0	0
+109.57318552938449	248.5	0	0	0
+108.37274698414937	250.59999999999999	0	0	0
+109.57318552938449	250.59999999999999	0	0	0
+-39.573185529384475	251.09999999999999	0	0	0
+-39.573185529384475	253.19999999999999	0	0	0
+-38.372746984149373	253.19999999999999	0	0	0
+-38.372746984149373	251.09999999999999	0	0	0
+108.37274698414937	251.09999999999999	0	0	0
+109.57318552938449	251.09999999999999	0	0	0
+108.37274698414937	253.19999999999999	0	0	0
+109.57318552938449	253.19999999999999	0	0	0
+-39.573185529384475	253.69999999999999	0	0	0
+-39.573185529384475	255.80000000000001	0	0	0
+-38.372746984149373	255.80000000000001	0	0	0
+-38.372746984149373	253.69999999999999	0	0	0
+108.37274698414937	253.69999999999999	0	0	0
+109.57318552938449	253.69999999999999	0	0	0
+108.37274698414937	255.80000000000001	0	0	0
+109.57318552938449	255.80000000000001	0	0	0
+-39.573185529384475	256.30000000000001	0	0	0
+-39.573185529384475	258.39999999999998	0	0	0
+-38.372746984149373	258.39999999999998	0	0	0
+-38.372746984149373	256.30000000000001	0	0	0
+108.37274698414937	256.30000000000001	0	0	0
+109.57318552938449	256.30000000000001	0	0	0
+108.37274698414937	258.39999999999998	0	0	0
+109.57318552938449	258.39999999999998	0	0	0
+-39.573185529384475	258.89999999999998	0	0	0
+-39.573185529384475	261	0	0	0
+-38.372746984149373	261	0	0	0
+-38.372746984149373	258.89999999999998	0	0	0
+108.37274698414937	258.89999999999998	0	0	0
+109.57318552938449	258.89999999999998	0	0	0
+108.37274698414937	261	0	0	0
+109.57318552938449	261	0	0	0
+-39.573185529384475	261.5	0	0	0
+-39.573185529384475	263.60000000000002	0	0	0
+-38.372746984149373	263.60000000000002	0	0	0
+-38.372746984149373	261.5	0	0	0
+108.37274698414937	261.5	0	0	0
+109.57318552938449	261.5	0	0	0
+108.37274698414937	263.60000000000002	0	0	0
+109.57318552938449	263.60000000000002	0	0	0
+-39.573185529384475	264.10000000000002	0	0	0
+-39.573185529384475	266.19999999999999	0	0	0
+-38.372746984149373	266.19999999999999	0	0	0
+-38.372746984149373	264.10000000000002	0	0	0
+108.37274698414937	264.10000000000002	0	0	0
+109.57318552938449	264.10000000000002	0	0	0
+108.37274698414937	266.19999999999999	0	0	0
+109.57318552938449	266.19999999999999	0	0	0
+-39.573185529384475	266.69999999999999	0	0	0
+-39.573185529384475	268.80000000000001	0	0	0
+-38.372746984149373	268.80000000000001	0	0	0
+-38.372746984149373	266.69999999999999	0	0	0
+108.37274698414937	266.69999999999999	0	0	0
+109.57318552938449	266.69999999999999	0	0	0
+108.37274698414937	268.80000000000001	0	0	0
+109.57318552938449	268.80000000000001	0	0	0
+-39.573185529384475	269.30000000000001	0	0	0
+-39.573185529384475	271.39999999999998	0	0	0
+-38.372746984149373	271.39999999999998	0	0	0
+-38.372746984149373	269.30000000000001	0	0	0
+108.37274698414937	269.30000000000001	0	0	0
+109.57318552938449	269.30000000000001	0	0	0
+108.37274698414937	271.39999999999998	0	0	0
+109.57318552938449	271.39999999999998	0	0	0
+-39.573185529384475	271.89999999999998	0	0	0
+-39.573185529384475	274	0	0	0
+-38.372746984149373	274	0	0	0
+-38.372746984149373	271.89999999999998	0	0	0
+108.37274698414937	271.89999999999998	0	0	0
+109.57318552938449	271.89999999999998	0	0	0
+108.37274698414937	274	0	0	0
+109.57318552938449	274	0	0	0
+-39.573185529384475	274.5	0	0	0
+-39.573185529384475	276.60000000000002	0	0	0
+-38.372746984149373	276.60000000000002	0	0	0
+-38.372746984149373	274.5	0	0	0
+108.37274698414937	274.5	0	0	0
+109.57318552938449	274.5	0	0	0
+108.37274698414937	276.60000000000002	0	0	0
+109.57318552938449	276.60000000000002	0	0	0
+-39.573185529384475	277.10000000000002	0	0	0
+-39.573185529384475	279.19999999999999	0	0	0
+-38.372746984149373	279.19999999999999	0	0	0
+-38.372746984149373	277.10000000000002	0	0	0
+108.37274698414937	277.10000000000002	0	0	0
+109.57318552938449	277.10000000000002	0	0	0
+108.37274698414937	279.19999999999999	0	0	0
+109.57318552938449	279.19999999999999	0	0	0
+-39.573185529384475	279.69999999999999	0	0	0
+-39.573185529384475	281.80000000000001	0	0	0
+-38.372746984149373	281.80000000000001	0	0	0
+-38.372746984149373	279.69999999999999	0	0	0
+108.37274698414937	279.69999999999999	0	0	0
+109.57318552938449	279.69999999999999	0	0	0
+108.37274698414937	281.80000000000001	0	0	0
+109.57318552938449	281.80000000000001	0	0	0
+-39.573185529384475	282.30000000000001	0	0	0
+-39.573185529384475	284.39999999999998	0	0	0
+-38.372746984149373	284.39999999999998	0	0	0
+-38.372746984149373	282.30000000000001	0	0	0
+108.37274698414937	282.30000000000001	0	0	0
+109.57318552938449	282.30000000000001	0	0	0
+108.37274698414937	284.39999999999998	0	0	0
+109.57318552938449	284.39999999999998	0	0	0
+-39.573185529384475	284.89999999999998	0	0	0
+-39.573185529384475	287	0	0	0
+-38.372746984149373	287	0	0	0
+-38.372746984149373	284.89999999999998	0	0	0
+108.37274698414937	284.89999999999998	0	0	0
+109.57318552938449	284.89999999999998	0	0	0
+108.37274698414937	287	0	0	0
+109.57318552938449	287	0	0	0
+-39.573185529384475	287.5	0	0	0
+-39.573185529384475	289.60000000000002	0	0	0
+-38.372746984149373	289.60000000000002	0	0	0
+-38.372746984149373	287.5	0	0	0
+108.37274698414937	287.5	0	0	0
+109.57318552938449	287.5	0	0	0
+108.37274698414937	289.60000000000002	0	0	0
+109.57318552938449	289.60000000000002	0	0	0
+-39.573185529384475	290.10000000000002	0	0	0
+-39.573185529384475	292.19999999999999	0	0	0
+-38.372746984149373	292.19999999999999	0	0	0
+-38.372746984149373	290.10000000000002	0	0	0
+108.37274698414937	290.10000000000002	0	0	0
+109.57318552938449	290.10000000000002	0	0	0
+108.37274698414937	292.19999999999999	0	0	0
+109.57318552938449	292.19999999999999	0	0	0
+-39.573185529384475	292.69999999999999	0	0	0
+-39.573185529384475	294.80000000000001	0	0	0
+-38.372746984149373	294.80000000000001	0	0	0
+-38.372746984149373	292.69999999999999	0	0	0
+108.37274698414937	292.69999999999999	0	0	0
+109.57318552938449	292.69999999999999	0	0	0
+108.37274698414937	294.80000000000001	0	0	0
+109.57318552938449	294.80000000000001	0	0	0
+-39.573185529384475	295.30000000000001	0	0	0
+-39.573185529384475	297.39999999999998	0	0	0
+-38.372746984149373	297.39999999999998	0	0	0
+-38.372746984149373	295.30000000000001	0	0	0
+108.37274698414937	295.30000000000001	0	0	0
+109.57318552938449	295.30000000000001	0	0	0
+108.37274698414937	297.39999999999998	0	0	0
+109.57318552938449	297.39999999999998	0	0	0
+-39.573185529384475	297.89999999999998	0	0	0
+-39.573185529384475	300	0	0	0
+-38.372746984149373	300	0	0	0
+-38.372746984149373	297.89999999999998	0	0	0
+108.37274698414937	297.89999999999998	0	0	0
+109.57318552938449	297.89999999999998	0	0	0
+108.37274698414937	300	0	0	0
+109.57318552938449	300	0	0	0
+-39.573185529384475	300.5	0	0	0
+-39.573185529384475	302.60000000000002	0	0	0
+-38.372746984149373	302.60000000000002	0	0	0
+-38.372746984149373	300.5	0	0	0
+108.37274698414937	300.5	0	0	0
+109.57318552938449	300.5	0	0	0
+108.37274698414937	302.60000000000002	0	0	0
+109.57318552938449	302.60000000000002	0	0	0
+-39.573185529384475	303.10000000000002	0	0	0
+-39.573185529384475	305.19999999999999	0	0	0
+-38.372746984149373	305.19999999999999	0	0	0
+-38.372746984149373	303.10000000000002	0	0	0
+108.37274698414937	303.10000000000002	0	0	0
+109.57318552938449	303.10000000000002	0	0	0
+108.37274698414937	305.19999999999999	0	0	0
+109.57318552938449	305.19999999999999	0	0	0
+-42.27412244729797	303.10000000000002	0	0	0
+-42.27412244729797	305.19999999999999	0	0	0
+-41.073714251375947	305.19999999999999	0	0	0
+-41.073714251375947	303.10000000000002	0	0	0
+111.07371425137595	303.10000000000002	0	0	0
+112.27412244729797	303.10000000000002	0	0	0
+111.07371425137595	305.19999999999999	0	0	0
+112.27412244729797	305.19999999999999	0	0	0
+-42.27412244729797	300.5	0	0	0
+-42.27412244729797	302.60000000000002	0	0	0
+-41.073714251375947	302.60000000000002	0	0	0
+-41.073714251375947	300.5	0	0	0
+111.07371425137595	300.5	0	0	0
+112.27412244729797	300.5	0	0	0
+111.07371425137595	302.60000000000002	0	0	0
+112.27412244729797	302.60000000000002	0	0	0
+-42.27412244729797	297.89999999999998	0	0	0
+-42.27412244729797	300	0	0	0
+-41.073714251375947	300	0	0	0
+-41.073714251375947	297.89999999999998	0	0	0
+111.07371425137595	297.89999999999998	0	0	0
+112.27412244729797	297.89999999999998	0	0	0
+111.07371425137595	300	0	0	0
+112.27412244729797	300	0	0	0
+-42.27412244729797	295.30000000000001	0	0	0
+-42.27412244729797	297.39999999999998	0	0	0
+-41.073714251375947	297.39999999999998	0	0	0
+-41.073714251375947	295.30000000000001	0	0	0
+111.07371425137595	295.30000000000001	0	0	0
+112.27412244729797	295.30000000000001	0	0	0
+111.07371425137595	297.39999999999998	0	0	0
+112.27412244729797	297.39999999999998	0	0	0
+-42.27412244729797	292.69999999999999	0	0	0
+-42.27412244729797	294.80000000000001	0	0	0
+-41.073714251375947	294.80000000000001	0	0	0
+-41.073714251375947	292.69999999999999	0	0	0
+111.07371425137595	292.69999999999999	0	0	0
+112.27412244729797	292.69999999999999	0	0	0
+111.07371425137595	294.80000000000001	0	0	0
+112.27412244729797	294.80000000000001	0	0	0
+-42.27412244729797	290.10000000000002	0	0	0
+-42.27412244729797	292.19999999999999	0	0	0
+-41.073714251375947	292.19999999999999	0	0	0
+-41.073714251375947	290.10000000000002	0	0	0
+111.07371425137595	290.10000000000002	0	0	0
+112.27412244729797	290.10000000000002	0	0	0
+111.07371425137595	292.19999999999999	0	0	0
+112.27412244729797	292.19999999999999	0	0	0
+-42.27412244729797	287.5	0	0	0
+-42.27412244729797	289.60000000000002	0	0	0
+-41.073714251375947	289.60000000000002	0	0	0
+-41.073714251375947	287.5	0	0	0
+111.07371425137595	287.5	0	0	0
+112.27412244729797	287.5	0	0	0
+111.07371425137595	289.60000000000002	0	0	0
+112.27412244729797	289.60000000000002	0	0	0
+-42.27412244729797	284.89999999999998	0	0	0
+-42.27412244729797	287	0	0	0
+-41.073714251375947	287	0	0	0
+-41.073714251375947	284.89999999999998	0	0	0
+111.07371425137595	284.89999999999998	0	0	0
+112.27412244729797	284.89999999999998	0	0	0
+111.07371425137595	287	0	0	0
+112.27412244729797	287	0	0	0
+-42.27412244729797	282.30000000000001	0	0	0
+-42.27412244729797	284.39999999999998	0	0	0
+-41.073714251375947	284.39999999999998	0	0	0
+-41.073714251375947	282.30000000000001	0	0	0
+111.07371425137595	282.30000000000001	0	0	0
+112.27412244729797	282.30000000000001	0	0	0
+111.07371425137595	284.39999999999998	0	0	0
+112.27412244729797	284.39999999999998	0	0	0
+-42.27412244729797	279.69999999999999	0	0	0
+-42.27412244729797	281.80000000000001	0	0	0
+-41.073714251375947	281.80000000000001	0	0	0
+-41.073714251375947	279.69999999999999	0	0	0
+111.07371425137595	279.69999999999999	0	0	0
+112.27412244729797	279.69999999999999	0	0	0
+111.07371425137595	281.80000000000001	0	0	0
+112.27412244729797	281.80000000000001	0	0	0
+-42.27412244729797	277.10000000000002	0	0	0
+-42.27412244729797	279.19999999999999	0	0	0
+-41.073714251375947	279.19999999999999	0	0	0
+-41.073714251375947	277.10000000000002	0	0	0
+111.07371425137595	277.10000000000002	0	0	0
+112.27412244729797	277.10000000000002	0	0	0
+111.07371425137595	279.19999999999999	0	0	0
+112.27412244729797	279.19999999999999	0	0	0
+-42.27412244729797	274.5	0	0	0
+-42.27412244729797	276.60000000000002	0	0	0
+-41.073714251375947	276.60000000000002	0	0	0
+-41.073714251375947	274.5	0	0	0
+111.07371425137595	274.5	0	0	0
+112.27412244729797	274.5	0	0	0
+111.07371425137595	276.60000000000002	0	0	0
+112.27412244729797	276.60000000000002	0	0	0
+-42.27412244729797	271.89999999999998	0	0	0
+-42.27412244729797	274	0	0	0
+-41.073714251375947	274	0	0	0
+-41.073714251375947	271.89999999999998	0	0	0
+111.07371425137595	271.89999999999998	0	0	0
+112.27412244729797	271.89999999999998	0	0	0
+111.07371425137595	274	0	0	0
+112.27412244729797	274	0	0	0
+-42.27412244729797	269.30000000000001	0	0	0
+-42.27412244729797	271.39999999999998	0	0	0
+-41.073714251375947	271.39999999999998	0	0	0
+-41.073714251375947	269.30000000000001	0	0	0
+111.07371425137595	269.30000000000001	0	0	0
+112.27412244729797	269.30000000000001	0	0	0
+111.07371425137595	271.39999999999998	0	0	0
+112.27412244729797	271.39999999999998	0	0	0
+-42.27412244729797	266.69999999999999	0	0	0
+-42.27412244729797	268.80000000000001	0	0	0
+-41.073714251375947	268.80000000000001	0	0	0
+-41.073714251375947	266.69999999999999	0	0	0
+111.07371425137595	266.69999999999999	0	0	0
+112.27412244729797	266.69999999999999	0	0	0
+111.07371425137595	268.80000000000001	0	0	0
+112.27412244729797	268.80000000000001	0	0	0
+-42.27412244729797	264.10000000000002	0	0	0
+-42.27412244729797	266.19999999999999	0	0	0
+-41.073714251375947	266.19999999999999	0	0	0
+-41.073714251375947	264.10000000000002	0	0	0
+111.07371425137595	264.10000000000002	0	0	0
+112.27412244729797	264.10000000000002	0	0	0
+111.07371425137595	266.19999999999999	0	0	0
+112.27412244729797	266.19999999999999	0	0	0
+-42.27412244729797	261.5	0	0	0
+-42.27412244729797	263.60000000000002	0	0	0
+-41.073714251375947	263.60000000000002	0	0	0
+-41.073714251375947	261.5	0	0	0
+111.07371425137595	261.5	0	0	0
+112.27412244729797	261.5	0	0	0
+111.07371425137595	263.60000000000002	0	0	0
+112.27412244729797	263.60000000000002	0	0	0
+-42.27412244729797	258.89999999999998	0	0	0
+-42.27412244729797	261	0	0	0
+-41.073714251375947	261	0	0	0
+-41.073714251375947	258.89999999999998	0	0	0
+111.07371425137595	258.89999999999998	0	0	0
+112.27412244729797	258.89999999999998	0	0	0
+111.07371425137595	261	0	0	0
+112.27412244729797	261	0	0	0
+-42.27412244729797	256.30000000000001	0	0	0
+-42.27412244729797	258.39999999999998	0	0	0
+-41.073714251375947	258.39999999999998	0	0	0
+-41.073714251375947	256.30000000000001	0	0	0
+111.07371425137595	256.30000000000001	0	0	0
+112.27412244729797	256.30000000000001	0	0	0
+111.07371425137595	258.39999999999998	0	0	0
+112.27412244729797	258.39999999999998	0	0	0
+-42.27412244729797	253.69999999999999	0	0	0
+-42.27412244729797	255.80000000000001	0	0	0
+-41.073714251375947	255.80000000000001	0	0	0
+-41.073714251375947	253.69999999999999	0	0	0
+111.07371425137595	253.69999999999999	0	0	0
+112.27412244729797	253.69999999999999	0	0	0
+111.07371425137595	255.80000000000001	0	0	0
+112.27412244729797	255.80000000000001	0	0	0
+-42.27412244729797	251.09999999999999	0	0	0
+-42.27412244729797	253.19999999999999	0	0	0
+-41.073714251375947	253.19999999999999	0	0	0
+-41.073714251375947	251.09999999999999	0	0	0
+111.07371425137595	251.09999999999999	0	0	0
+112.27412244729797	251.09999999999999	0	0	0
+111.07371425137595	253.19999999999999	0	0	0
+112.27412244729797	253.19999999999999	0	0	0
+-42.27412244729797	248.5	0	0	0
+-42.27412244729797	250.59999999999999	0	0	0
+-41.073714251375947	250.59999999999999	0	0	0
+-41.073714251375947	248.5	0	0	0
+111.07371425137595	248.5	0	0	0
+112.27412244729797	248.5	0	0	0
+111.07371425137595	250.59999999999999	0	0	0
+112.27412244729797	250.59999999999999	0	0	0
+-42.27412244729797	245.90000000000001	0	0	0
+-42.27412244729797	248	0	0	0
+-41.073714251375947	248	0	0	0
+-41.073714251375947	245.90000000000001	0	0	0
+111.07371425137595	245.90000000000001	0	0	0
+112.27412244729797	245.90000000000001	0	0	0
+111.07371425137595	248	0	0	0
+112.27412244729797	248	0	0	0
+-42.27412244729797	243.30000000000001	0	0	0
+-42.27412244729797	245.40000000000001	0	0	0
+-41.073714251375947	245.40000000000001	0	0	0
+-41.073714251375947	243.30000000000001	0	0	0
+111.07371425137595	243.30000000000001	0	0	0
+112.27412244729797	243.30000000000001	0	0	0
+111.07371425137595	245.40000000000001	0	0	0
+112.27412244729797	245.40000000000001	0	0	0
+-42.27412244729797	240.69999999999999	0	0	0
+-42.27412244729797	242.80000000000001	0	0	0
+-41.073714251375947	242.80000000000001	0	0	0
+-41.073714251375947	240.69999999999999	0	0	0
+111.07371425137595	240.69999999999999	0	0	0
+112.27412244729797	240.69999999999999	0	0	0
+111.07371425137595	242.80000000000001	0	0	0
+112.27412244729797	242.80000000000001	0	0	0
+-42.27412244729797	238.09999999999999	0	0	0
+-42.27412244729797	240.19999999999999	0	0	0
+-41.073714251375947	240.19999999999999	0	0	0
+-41.073714251375947	238.09999999999999	0	0	0
+111.07371425137595	238.09999999999999	0	0	0
+112.27412244729797	238.09999999999999	0	0	0
+111.07371425137595	240.19999999999999	0	0	0
+112.27412244729797	240.19999999999999	0	0	0
+-42.27412244729797	235.5	0	0	0
+-42.27412244729797	237.59999999999999	0	0	0
+-41.073714251375947	237.59999999999999	0	0	0
+-41.073714251375947	235.5	0	0	0
+111.07371425137595	235.5	0	0	0
+112.27412244729797	235.5	0	0	0
+111.07371425137595	237.59999999999999	0	0	0
+112.27412244729797	237.59999999999999	0	0	0
+-42.27412244729797	232.90000000000001	0	0	0
+-42.27412244729797	235	0	0	0
+-41.073714251375947	235	0	0	0
+-41.073714251375947	232.90000000000001	0	0	0
+111.07371425137595	232.90000000000001	0	0	0
+112.27412244729797	232.90000000000001	0	0	0
+111.07371425137595	235	0	0	0
+112.27412244729797	235	0	0	0
+-42.27412244729797	230.30000000000001	0	0	0
+-42.27412244729797	232.40000000000001	0	0	0
+-41.073714251375947	232.40000000000001	0	0	0
+-41.073714251375947	230.30000000000001	0	0	0
+111.07371425137595	230.30000000000001	0	0	0
+112.27412244729797	230.30000000000001	0	0	0
+111.07371425137595	232.40000000000001	0	0	0
+112.27412244729797	232.40000000000001	0	0	0
+-42.27412244729797	227.69999999999999	0	0	0
+-42.27412244729797	229.80000000000001	0	0	0
+-41.073714251375947	229.80000000000001	0	0	0
+-41.073714251375947	227.69999999999999	0	0	0
+111.07371425137595	227.69999999999999	0	0	0
+112.27412244729797	227.69999999999999	0	0	0
+111.07371425137595	229.80000000000001	0	0	0
+112.27412244729797	229.80000000000001	0	0	0
+-42.27412244729797	225.09999999999999	0	0	0
+-42.27412244729797	227.19999999999999	0	0	0
+-41.073714251375947	227.19999999999999	0	0	0
+-41.073714251375947	225.09999999999999	0	0	0
+111.07371425137595	225.09999999999999	0	0	0
+112.27412244729797	225.09999999999999	0	0	0
+111.07371425137595	227.19999999999999	0	0	0
+112.27412244729797	227.19999999999999	0	0	0
+-42.27412244729797	222.5	0	0	0
+-42.27412244729797	224.59999999999999	0	0	0
+-41.073714251375947	224.59999999999999	0	0	0
+-41.073714251375947	222.5	0	0	0
+111.07371425137595	222.5	0	0	0
+112.27412244729797	222.5	0	0	0
+111.07371425137595	224.59999999999999	0	0	0
+112.27412244729797	224.59999999999999	0	0	0
+-42.27412244729797	219.90000000000001	0	0	0
+-42.27412244729797	222	0	0	0
+-41.073714251375947	222	0	0	0
+-41.073714251375947	219.90000000000001	0	0	0
+111.07371425137595	219.90000000000001	0	0	0
+112.27412244729797	219.90000000000001	0	0	0
+111.07371425137595	222	0	0	0
+112.27412244729797	222	0	0	0
+-42.27412244729797	217.30000000000001	0	0	0
+-42.27412244729797	219.40000000000001	0	0	0
+-41.073714251375947	219.40000000000001	0	0	0
+-41.073714251375947	217.30000000000001	0	0	0
+111.07371425137595	217.30000000000001	0	0	0
+112.27412244729797	217.30000000000001	0	0	0
+111.07371425137595	219.40000000000001	0	0	0
+112.27412244729797	219.40000000000001	0	0	0
+-42.27412244729797	214.69999999999999	0	0	0
+-42.27412244729797	216.80000000000001	0	0	0
+-41.073714251375947	216.80000000000001	0	0	0
+-41.073714251375947	214.69999999999999	0	0	0
+111.07371425137595	214.69999999999999	0	0	0
+112.27412244729797	214.69999999999999	0	0	0
+111.07371425137595	216.80000000000001	0	0	0
+112.27412244729797	216.80000000000001	0	0	0
+-42.27412244729797	212.09999999999999	0	0	0
+-42.27412244729797	214.19999999999999	0	0	0
+-41.073714251375947	214.19999999999999	0	0	0
+-41.073714251375947	212.09999999999999	0	0	0
+111.07371425137595	212.09999999999999	0	0	0
+112.27412244729797	212.09999999999999	0	0	0
+111.07371425137595	214.19999999999999	0	0	0
+112.27412244729797	214.19999999999999	0	0	0
+-42.27412244729797	209.5	0	0	0
+-42.27412244729797	211.59999999999999	0	0	0
+-41.073714251375947	211.59999999999999	0	0	0
+-41.073714251375947	209.5	0	0	0
+111.07371425137595	209.5	0	0	0
+112.27412244729797	209.5	0	0	0
+111.07371425137595	211.59999999999999	0	0	0
+112.27412244729797	211.59999999999999	0	0	0
+-42.27412244729797	206.90000000000001	0	0	0
+-42.27412244729797	209	0	0	0
+-41.073714251375947	209	0	0	0
+-41.073714251375947	206.90000000000001	0	0	0
+111.07371425137595	206.90000000000001	0	0	0
+112.27412244729797	206.90000000000001	0	0	0
+111.07371425137595	209	0	0	0
+112.27412244729797	209	0	0	0
+-42.27412244729797	204.30000000000001	0	0	0
+-42.27412244729797	206.40000000000001	0	0	0
+-41.073714251375947	206.40000000000001	0	0	0
+-41.073714251375947	204.30000000000001	0	0	0
+111.07371425137595	204.30000000000001	0	0	0
+112.27412244729797	204.30000000000001	0	0	0
+111.07371425137595	206.40000000000001	0	0	0
+112.27412244729797	206.40000000000001	0	0	0
+-42.27412244729797	201.69999999999999	0	0	0
+-42.27412244729797	203.80000000000001	0	0	0
+-41.073714251375947	203.80000000000001	0	0	0
+-41.073714251375947	201.69999999999999	0	0	0
+111.07371425137595	201.69999999999999	0	0	0
+112.27412244729797	201.69999999999999	0	0	0
+111.07371425137595	203.80000000000001	0	0	0
+112.27412244729797	203.80000000000001	0	0	0
+-42.27412244729797	199.09999999999999	0	0	0
+-42.27412244729797	201.19999999999999	0	0	0
+-41.073714251375947	201.19999999999999	0	0	0
+-41.073714251375947	199.09999999999999	0	0	0
+111.07371425137595	199.09999999999999	0	0	0
+112.27412244729797	199.09999999999999	0	0	0
+111.07371425137595	201.19999999999999	0	0	0
+112.27412244729797	201.19999999999999	0	0	0
+-42.27412244729797	196.5	0	0	0
+-42.27412244729797	198.59999999999999	0	0	0
+-41.073714251375947	198.59999999999999	0	0	0
+-41.073714251375947	196.5	0	0	0
+111.07371425137595	196.5	0	0	0
+112.27412244729797	196.5	0	0	0
+111.07371425137595	198.59999999999999	0	0	0
+112.27412244729797	198.59999999999999	0	0	0
+-42.27412244729797	193.90000000000001	0	0	0
+-42.27412244729797	196	0	0	0
+-41.073714251375947	196	0	0	0
+-41.073714251375947	193.90000000000001	0	0	0
+111.07371425137595	193.90000000000001	0	0	0
+112.27412244729797	193.90000000000001	0	0	0
+111.07371425137595	196	0	0	0
+112.27412244729797	196	0	0	0
+-42.27412244729797	191.30000000000001	0	0	0
+-42.27412244729797	193.40000000000001	0	0	0
+-41.073714251375947	193.40000000000001	0	0	0
+-41.073714251375947	191.30000000000001	0	0	0
+111.07371425137595	191.30000000000001	0	0	0
+112.27412244729797	191.30000000000001	0	0	0
+111.07371425137595	193.40000000000001	0	0	0
+112.27412244729797	193.40000000000001	0	0	0
+-42.27412244729797	188.69999999999999	0	0	0
+-42.27412244729797	190.80000000000001	0	0	0
+-41.073714251375947	190.80000000000001	0	0	0
+-41.073714251375947	188.69999999999999	0	0	0
+111.07371425137595	188.69999999999999	0	0	0
+112.27412244729797	188.69999999999999	0	0	0
+111.07371425137595	190.80000000000001	0	0	0
+112.27412244729797	190.80000000000001	0	0	0
+-42.27412244729797	186.09999999999999	0	0	0
+-42.27412244729797	188.19999999999999	0	0	0
+-41.073714251375947	188.19999999999999	0	0	0
+-41.073714251375947	186.09999999999999	0	0	0
+111.07371425137595	186.09999999999999	0	0	0
+112.27412244729797	186.09999999999999	0	0	0
+111.07371425137595	188.19999999999999	0	0	0
+112.27412244729797	188.19999999999999	0	0	0
+-42.27412244729797	183.5	0	0	0
+-42.27412244729797	185.59999999999999	0	0	0
+-41.073714251375947	185.59999999999999	0	0	0
+-41.073714251375947	183.5	0	0	0
+111.07371425137595	183.5	0	0	0
+112.27412244729797	183.5	0	0	0
+111.07371425137595	185.59999999999999	0	0	0
+112.27412244729797	185.59999999999999	0	0	0
+-42.27412244729797	180.90000000000001	0	0	0
+-42.27412244729797	183	0	0	0
+-41.073714251375947	183	0	0	0
+-41.073714251375947	180.90000000000001	0	0	0
+111.07371425137595	180.90000000000001	0	0	0
+112.27412244729797	180.90000000000001	0	0	0
+111.07371425137595	183	0	0	0
+112.27412244729797	183	0	0	0
+-42.27412244729797	178.30000000000001	0	0	0
+-42.27412244729797	180.40000000000001	0	0	0
+-41.073714251375947	180.40000000000001	0	0	0
+-41.073714251375947	178.30000000000001	0	0	0
+111.07371425137595	178.30000000000001	0	0	0
+112.27412244729797	178.30000000000001	0	0	0
+111.07371425137595	180.40000000000001	0	0	0
+112.27412244729797	180.40000000000001	0	0	0
+-42.27412244729797	175.69999999999999	0	0	0
+-42.27412244729797	177.80000000000001	0	0	0
+-41.073714251375947	177.80000000000001	0	0	0
+-41.073714251375947	175.69999999999999	0	0	0
+111.07371425137595	175.69999999999999	0	0	0
+112.27412244729797	175.69999999999999	0	0	0
+111.07371425137595	177.80000000000001	0	0	0
+112.27412244729797	177.80000000000001	0	0	0
+-42.27412244729797	173.09999999999999	0	0	0
+-42.27412244729797	175.19999999999999	0	0	0
+-41.073714251375947	175.19999999999999	0	0	0
+-41.073714251375947	173.09999999999999	0	0	0
+111.07371425137595	173.09999999999999	0	0	0
+112.27412244729797	173.09999999999999	0	0	0
+111.07371425137595	175.19999999999999	0	0	0
+112.27412244729797	175.19999999999999	0	0	0
+-42.27412244729797	170.5	0	0	0
+-42.27412244729797	172.59999999999999	0	0	0
+-41.073714251375947	172.59999999999999	0	0	0
+-41.073714251375947	170.5	0	0	0
+111.07371425137595	170.5	0	0	0
+112.27412244729797	170.5	0	0	0
+111.07371425137595	172.59999999999999	0	0	0
+112.27412244729797	172.59999999999999	0	0	0
+-42.27412244729797	167.90000000000001	0	0	0
+-42.27412244729797	170	0	0	0
+-41.073714251375947	170	0	0	0
+-41.073714251375947	167.90000000000001	0	0	0
+111.07371425137595	167.90000000000001	0	0	0
+112.27412244729797	167.90000000000001	0	0	0
+111.07371425137595	170	0	0	0
+112.27412244729797	170	0	0	0
+-42.27412244729797	165.30000000000001	0	0	0
+-42.27412244729797	167.40000000000001	0	0	0
+-41.073714251375947	167.40000000000001	0	0	0
+-41.073714251375947	165.30000000000001	0	0	0
+111.07371425137595	165.30000000000001	0	0	0
+112.27412244729797	165.30000000000001	0	0	0
+111.07371425137595	167.40000000000001	0	0	0
+112.27412244729797	167.40000000000001	0	0	0
+-42.27412244729797	162.69999999999999	0	0	0
+-42.27412244729797	164.80000000000001	0	0	0
+-41.073714251375947	164.80000000000001	0	0	0
+-41.073714251375947	162.69999999999999	0	0	0
+111.07371425137595	162.69999999999999	0	0	0
+112.27412244729797	162.69999999999999	0	0	0
+111.07371425137595	164.80000000000001	0	0	0
+112.27412244729797	164.80000000000001	0	0	0
+-42.27412244729797	160.09999999999999	0	0	0
+-42.27412244729797	162.19999999999999	0	0	0
+-41.073714251375947	162.19999999999999	0	0	0
+-41.073714251375947	160.09999999999999	0	0	0
+111.07371425137595	160.09999999999999	0	0	0
+112.27412244729797	160.09999999999999	0	0	0
+111.07371425137595	162.19999999999999	0	0	0
+112.27412244729797	162.19999999999999	0	0	0
+-42.27412244729797	157.5	0	0	0
+-42.27412244729797	159.59999999999999	0	0	0
+-41.073714251375947	159.59999999999999	0	0	0
+-41.073714251375947	157.5	0	0	0
+111.07371425137595	157.5	0	0	0
+112.27412244729797	157.5	0	0	0
+111.07371425137595	159.59999999999999	0	0	0
+112.27412244729797	159.59999999999999	0	0	0
+-42.27412244729797	154.90000000000001	0	0	0
+-42.27412244729797	157	0	0	0
+-41.073714251375947	157	0	0	0
+-41.073714251375947	154.90000000000001	0	0	0
+111.07371425137595	154.90000000000001	0	0	0
+112.27412244729797	154.90000000000001	0	0	0
+111.07371425137595	157	0	0	0
+112.27412244729797	157	0	0	0
+-42.27412244729797	152.30000000000001	0	0	0
+-42.27412244729797	154.40000000000001	0	0	0
+-41.073714251375947	154.40000000000001	0	0	0
+-41.073714251375947	152.30000000000001	0	0	0
+111.07371425137595	152.30000000000001	0	0	0
+112.27412244729797	152.30000000000001	0	0	0
+111.07371425137595	154.40000000000001	0	0	0
+112.27412244729797	154.40000000000001	0	0	0
+-42.27412244729797	149.69999999999999	0	0	0
+-42.27412244729797	151.80000000000001	0	0	0
+-41.073714251375947	151.80000000000001	0	0	0
+-41.073714251375947	149.69999999999999	0	0	0
+111.07371425137595	149.69999999999999	0	0	0
+112.27412244729797	149.69999999999999	0	0	0
+111.07371425137595	151.80000000000001	0	0	0
+112.27412244729797	151.80000000000001	0	0	0
+-42.27412244729797	147.09999999999999	0	0	0
+-42.27412244729797	149.19999999999999	0	0	0
+-41.073714251375947	149.19999999999999	0	0	0
+-41.073714251375947	147.09999999999999	0	0	0
+111.07371425137595	147.09999999999999	0	0	0
+112.27412244729797	147.09999999999999	0	0	0
+111.07371425137595	149.19999999999999	0	0	0
+112.27412244729797	149.19999999999999	0	0	0
+-42.27412244729797	144.5	0	0	0
+-42.27412244729797	146.59999999999999	0	0	0
+-41.073714251375947	146.59999999999999	0	0	0
+-41.073714251375947	144.5	0	0	0
+111.07371425137595	144.5	0	0	0
+112.27412244729797	144.5	0	0	0
+111.07371425137595	146.59999999999999	0	0	0
+112.27412244729797	146.59999999999999	0	0	0
+-42.27412244729797	141.90000000000001	0	0	0
+-42.27412244729797	144	0	0	0
+-41.073714251375947	144	0	0	0
+-41.073714251375947	141.90000000000001	0	0	0
+111.07371425137595	141.90000000000001	0	0	0
+112.27412244729797	141.90000000000001	0	0	0
+111.07371425137595	144	0	0	0
+112.27412244729797	144	0	0	0
+-42.27412244729797	139.30000000000001	0	0	0
+-42.27412244729797	141.40000000000001	0	0	0
+-41.073714251375947	141.40000000000001	0	0	0
+-41.073714251375947	139.30000000000001	0	0	0
+111.07371425137595	139.30000000000001	0	0	0
+112.27412244729797	139.30000000000001	0	0	0
+111.07371425137595	141.40000000000001	0	0	0
+112.27412244729797	141.40000000000001	0	0	0
+-42.27412244729797	136.69999999999999	0	0	0
+-42.27412244729797	138.80000000000001	0	0	0
+-41.073714251375947	138.80000000000001	0	0	0
+-41.073714251375947	136.69999999999999	0	0	0
+111.07371425137595	136.69999999999999	0	0	0
+112.27412244729797	136.69999999999999	0	0	0
+111.07371425137595	138.80000000000001	0	0	0
+112.27412244729797	138.80000000000001	0	0	0
+-42.27412244729797	134.09999999999999	0	0	0
+-42.27412244729797	136.19999999999999	0	0	0
+-41.073714251375947	136.19999999999999	0	0	0
+-41.073714251375947	134.09999999999999	0	0	0
+111.07371425137595	134.09999999999999	0	0	0
+112.27412244729797	134.09999999999999	0	0	0
+111.07371425137595	136.19999999999999	0	0	0
+112.27412244729797	136.19999999999999	0	0	0
+-42.27412244729797	131.5	0	0	0
+-42.27412244729797	133.59999999999999	0	0	0
+-41.073714251375947	133.59999999999999	0	0	0
+-41.073714251375947	131.5	0	0	0
+111.07371425137595	131.5	0	0	0
+112.27412244729797	131.5	0	0	0
+111.07371425137595	133.59999999999999	0	0	0
+112.27412244729797	133.59999999999999	0	0	0
+-42.27412244729797	128.90000000000001	0	0	0
+-42.27412244729797	131	0	0	0
+-41.073714251375947	131	0	0	0
+-41.073714251375947	128.90000000000001	0	0	0
+111.07371425137595	128.90000000000001	0	0	0
+112.27412244729797	128.90000000000001	0	0	0
+111.07371425137595	131	0	0	0
+112.27412244729797	131	0	0	0
+-42.27412244729797	126.3	0	0	0
+-42.27412244729797	128.40000000000001	0	0	0
+-41.073714251375947	128.40000000000001	0	0	0
+-41.073714251375947	126.3	0	0	0
+111.07371425137595	126.3	0	0	0
+112.27412244729797	126.3	0	0	0
+111.07371425137595	128.40000000000001	0	0	0
+112.27412244729797	128.40000000000001	0	0	0
+-42.27412244729797	123.7	0	0	0
+-42.27412244729797	125.8	0	0	0
+-41.073714251375947	125.8	0	0	0
+-41.073714251375947	123.7	0	0	0
+111.07371425137595	123.7	0	0	0
+112.27412244729797	123.7	0	0	0
+111.07371425137595	125.8	0	0	0
+112.27412244729797	125.8	0	0	0
+-42.27412244729797	121.09999999999999	0	0	0
+-42.27412244729797	123.2	0	0	0
+-41.073714251375947	123.2	0	0	0
+-41.073714251375947	121.09999999999999	0	0	0
+111.07371425137595	121.09999999999999	0	0	0
+112.27412244729797	121.09999999999999	0	0	0
+111.07371425137595	123.2	0	0	0
+112.27412244729797	123.2	0	0	0
+-42.27412244729797	118.5	0	0	0
+-42.27412244729797	120.59999999999999	0	0	0
+-41.073714251375947	120.59999999999999	0	0	0
+-41.073714251375947	118.5	0	0	0
+111.07371425137595	118.5	0	0	0
+112.27412244729797	118.5	0	0	0
+111.07371425137595	120.59999999999999	0	0	0
+112.27412244729797	120.59999999999999	0	0	0
+-42.27412244729797	115.90000000000001	0	0	0
+-42.27412244729797	118	0	0	0
+-41.073714251375947	118	0	0	0
+-41.073714251375947	115.90000000000001	0	0	0
+111.07371425137595	115.90000000000001	0	0	0
+112.27412244729797	115.90000000000001	0	0	0
+111.07371425137595	118	0	0	0
+112.27412244729797	118	0	0	0
+-42.27412244729797	113.3	0	0	0
+-42.27412244729797	115.40000000000001	0	0	0
+-41.073714251375947	115.40000000000001	0	0	0
+-41.073714251375947	113.3	0	0	0
+111.07371425137595	113.3	0	0	0
+112.27412244729797	113.3	0	0	0
+111.07371425137595	115.40000000000001	0	0	0
+112.27412244729797	115.40000000000001	0	0	0
+-42.27412244729797	110.7	0	0	0
+-42.27412244729797	112.8	0	0	0
+-41.073714251375947	112.8	0	0	0
+-41.073714251375947	110.7	0	0	0
+111.07371425137595	110.7	0	0	0
+112.27412244729797	110.7	0	0	0
+111.07371425137595	112.8	0	0	0
+112.27412244729797	112.8	0	0	0
+-42.27412244729797	108.09999999999999	0	0	0
+-42.27412244729797	110.2	0	0	0
+-41.073714251375947	110.2	0	0	0
+-41.073714251375947	108.09999999999999	0	0	0
+111.07371425137595	108.09999999999999	0	0	0
+112.27412244729797	108.09999999999999	0	0	0
+111.07371425137595	110.2	0	0	0
+112.27412244729797	110.2	0	0	0
+-42.27412244729797	105.5	0	0	0
+-42.27412244729797	107.59999999999999	0	0	0
+-41.073714251375947	107.59999999999999	0	0	0
+-41.073714251375947	105.5	0	0	0
+111.07371425137595	105.5	0	0	0
+112.27412244729797	105.5	0	0	0
+111.07371425137595	107.59999999999999	0	0	0
+112.27412244729797	107.59999999999999	0	0	0
+-42.27412244729797	102.90000000000001	0	0	0
+-42.27412244729797	105	0	0	0
+-41.073714251375947	105	0	0	0
+-41.073714251375947	102.90000000000001	0	0	0
+111.07371425137595	102.90000000000001	0	0	0
+112.27412244729797	102.90000000000001	0	0	0
+111.07371425137595	105	0	0	0
+112.27412244729797	105	0	0	0
+-42.27412244729797	100.3	0	0	0
+-42.27412244729797	102.40000000000001	0	0	0
+-41.073714251375947	102.40000000000001	0	0	0
+-41.073714251375947	100.3	0	0	0
+111.07371425137595	100.3	0	0	0
+112.27412244729797	100.3	0	0	0
+111.07371425137595	102.40000000000001	0	0	0
+112.27412244729797	102.40000000000001	0	0	0
+-42.27412244729797	97.700000000000003	0	0	0
+-42.27412244729797	99.799999999999997	0	0	0
+-41.073714251375947	99.799999999999997	0	0	0
+-41.073714251375947	97.700000000000003	0	0	0
+111.07371425137595	97.700000000000003	0	0	0
+112.27412244729797	97.700000000000003	0	0	0
+111.07371425137595	99.799999999999997	0	0	0
+112.27412244729797	99.799999999999997	0	0	0
+-42.27412244729797	95.099999999999994	0	0	0
+-42.27412244729797	97.200000000000003	0	0	0
+-41.073714251375947	97.200000000000003	0	0	0
+-41.073714251375947	95.099999999999994	0	0	0
+111.07371425137595	95.099999999999994	0	0	0
+112.27412244729797	95.099999999999994	0	0	0
+111.07371425137595	97.200000000000003	0	0	0
+112.27412244729797	97.200000000000003	0	0	0
+-42.27412244729797	92.5	0	0	0
+-42.27412244729797	94.599999999999994	0	0	0
+-41.073714251375947	94.599999999999994	0	0	0
+-41.073714251375947	92.5	0	0	0
+111.07371425137595	92.5	0	0	0
+112.27412244729797	92.5	0	0	0
+111.07371425137595	94.599999999999994	0	0	0
+112.27412244729797	94.599999999999994	0	0	0
+-42.27412244729797	89.900000000000006	0	0	0
+-42.27412244729797	92	0	0	0
+-41.073714251375947	92	0	0	0
+-41.073714251375947	89.900000000000006	0	0	0
+111.07371425137595	89.900000000000006	0	0	0
+112.27412244729797	89.900000000000006	0	0	0
+111.07371425137595	92	0	0	0
+112.27412244729797	92	0	0	0
+-42.27412244729797	87.299999999999997	0	0	0
+-42.27412244729797	89.400000000000006	0	0	0
+-41.073714251375947	89.400000000000006	0	0	0
+-41.073714251375947	87.299999999999997	0	0	0
+111.07371425137595	87.299999999999997	0	0	0
+112.27412244729797	87.299999999999997	0	0	0
+111.07371425137595	89.400000000000006	0	0	0
+112.27412244729797	89.400000000000006	0	0	0
+-42.27412244729797	84.700000000000003	0	0	0
+-42.27412244729797	86.799999999999997	0	0	0
+-41.073714251375947	86.799999999999997	0	0	0
+-41.073714251375947	84.700000000000003	0	0	0
+111.07371425137595	84.700000000000003	0	0	0
+112.27412244729797	84.700000000000003	0	0	0
+111.07371425137595	86.799999999999997	0	0	0
+112.27412244729797	86.799999999999997	0	0	0
+-42.27412244729797	82.099999999999994	0	0	0
+-42.27412244729797	84.200000000000003	0	0	0
+-41.073714251375947	84.200000000000003	0	0	0
+-41.073714251375947	82.099999999999994	0	0	0
+111.07371425137595	82.099999999999994	0	0	0
+112.27412244729797	82.099999999999994	0	0	0
+111.07371425137595	84.200000000000003	0	0	0
+112.27412244729797	84.200000000000003	0	0	0
+-26.867681385356605	80	0	0	0
+-26.867681385356605	92.900000000000006	0	0	0
+-19.963624334645175	92.900000000000006	0	0	0
+-19.963624334645182	80	0	0	0
+89.963624334645175	80	0	0	0
+96.867681385356605	80	0	0	0
+89.963624334645175	92.900000000000006	0	0	0
+96.867681385356605	92.900000000000006	0	0	0
+-26.867681385356605	93.400000000000006	0	0	0
+-26.867681385356605	106.3	0	0	0
+-19.963624334645175	106.3	0	0	0
+-19.963624334645182	93.400000000000006	0	0	0
+89.963624334645175	93.400000000000006	0	0	0
+96.867681385356605	93.400000000000006	0	0	0
+89.963624334645175	106.3	0	0	0
+96.867681385356605	106.3	0	0	0
+-26.867681385356605	106.8	0	0	0
+-26.867681385356605	119.7	0	0	0
+-19.963624334645175	119.7	0	0	0
+-19.963624334645182	106.8	0	0	0
+89.963624334645175	106.8	0	0	0
+96.867681385356605	106.8	0	0	0
+89.963624334645175	119.7	0	0	0
+96.867681385356605	119.7	0	0	0
+-26.867681385356605	120.2	0	0	0
+-26.867681385356605	133.09999999999999	0	0	0
+-19.963624334645175	133.09999999999999	0	0	0
+-19.963624334645182	120.2	0	0	0
+89.963624334645175	120.2	0	0	0
+96.867681385356605	120.2	0	0	0
+89.963624334645175	133.09999999999999	0	0	0
+96.867681385356605	133.09999999999999	0	0	0
+-26.867681385356605	133.59999999999999	0	0	0
+-26.867681385356605	146.5	0	0	0
+-19.963624334645175	146.5	0	0	0
+-19.963624334645182	133.59999999999999	0	0	0
+89.963624334645175	133.59999999999999	0	0	0
+96.867681385356605	133.59999999999999	0	0	0
+89.963624334645175	146.5	0	0	0
+96.867681385356605	146.5	0	0	0
+-26.867681385356605	147	0	0	0
+-26.867681385356605	159.90000000000001	0	0	0
+-19.963624334645175	159.90000000000001	0	0	0
+-19.963624334645182	147	0	0	0
+89.963624334645175	147	0	0	0
+96.867681385356605	147	0	0	0
+89.963624334645175	159.90000000000001	0	0	0
+96.867681385356605	159.90000000000001	0	0	0
+-26.867681385356605	160.40000000000001	0	0	0
+-26.867681385356605	173.30000000000001	0	0	0
+-19.963624334645175	173.30000000000001	0	0	0
+-19.963624334645182	160.40000000000001	0	0	0
+89.963624334645175	160.40000000000001	0	0	0
+96.867681385356605	160.40000000000001	0	0	0
+89.963624334645175	173.30000000000001	0	0	0
+96.867681385356605	173.30000000000001	0	0	0
+-26.867681385356605	173.80000000000001	0	0	0
+-26.867681385356605	186.69999999999999	0	0	0
+-19.963624334645175	186.69999999999999	0	0	0
+-19.963624334645182	173.80000000000001	0	0	0
+89.963624334645175	173.80000000000001	0	0	0
+96.867681385356605	173.80000000000001	0	0	0
+89.963624334645175	186.69999999999999	0	0	0
+96.867681385356605	186.69999999999999	0	0	0
+-26.867681385356605	187.19999999999999	0	0	0
+-26.867681385356605	200.09999999999999	0	0	0
+-19.963624334645175	200.09999999999999	0	0	0
+-19.963624334645182	187.19999999999999	0	0	0
+89.963624334645175	187.19999999999999	0	0	0
+96.867681385356605	187.19999999999999	0	0	0
+89.963624334645175	200.09999999999999	0	0	0
+96.867681385356605	200.09999999999999	0	0	0
+-26.867681385356605	200.59999999999999	0	0	0
+-26.867681385356605	213.5	0	0	0
+-19.963624334645175	213.5	0	0	0
+-19.963624334645182	200.59999999999999	0	0	0
+89.963624334645175	200.59999999999999	0	0	0
+96.867681385356605	200.59999999999999	0	0	0
+89.963624334645175	213.5	0	0	0
+96.867681385356605	213.5	0	0	0
+-26.867681385356605	214	0	0	0
+-26.867681385356605	226.90000000000001	0	0	0
+-19.963624334645175	226.90000000000001	0	0	0
+-19.963624334645182	214	0	0	0
+89.963624334645175	214	0	0	0
+96.867681385356605	214	0	0	0
+89.963624334645175	226.90000000000001	0	0	0
+96.867681385356605	226.90000000000001	0	0	0
+-26.867681385356605	227.40000000000001	0	0	0
+-26.867681385356605	240.30000000000001	0	0	0
+-19.963624334645175	240.30000000000001	0	0	0
+-19.963624334645182	227.40000000000001	0	0	0
+89.963624334645175	227.40000000000001	0	0	0
+96.867681385356605	227.40000000000001	0	0	0
+89.963624334645175	240.30000000000001	0	0	0
+96.867681385356605	240.30000000000001	0	0	0
+-26.867681385356605	240.80000000000001	0	0	0
+-26.867681385356605	253.69999999999999	0	0	0
+-19.963624334645175	253.69999999999999	0	0	0
+-19.963624334645182	240.80000000000001	0	0	0
+89.963624334645175	240.80000000000001	0	0	0
+96.867681385356605	240.80000000000001	0	0	0
+89.963624334645175	253.69999999999999	0	0	0
+96.867681385356605	253.69999999999999	0	0	0
+-26.867681385356605	254.19999999999999	0	0	0
+-26.867681385356605	267.10000000000002	0	0	0
+-19.963624334645175	267.10000000000002	0	0	0
+-19.963624334645182	254.19999999999999	0	0	0
+89.963624334645175	254.19999999999999	0	0	0
+96.867681385356605	254.19999999999999	0	0	0
+89.963624334645175	267.10000000000002	0	0	0
+96.867681385356605	267.10000000000002	0	0	0
+-26.867681385356605	267.60000000000002	0	0	0
+-26.867681385356605	280.5	0	0	0
+-19.963624334645175	280.5	0	0	0
+-19.963624334645182	267.60000000000002	0	0	0
+89.963624334645175	267.60000000000002	0	0	0
+96.867681385356605	267.60000000000002	0	0	0
+89.963624334645175	280.5	0	0	0
+96.867681385356605	280.5	0	0	0
+-26.867681385356605	281	0	0	0
+-26.867681385356605	293.89999999999998	0	0	0
+-19.963624334645175	293.89999999999998	0	0	0
+-19.963624334645182	281	0	0	0
+89.963624334645175	281	0	0	0
+96.867681385356605	281	0	0	0
+89.963624334645175	293.89999999999998	0	0	0
+96.867681385356605	293.89999999999998	0	0	0
+-26.867681385356605	294.39999999999998	0	0	0
+-26.867681385356605	307.30000000000001	0	0	0
+-19.963624334645175	307.30000000000001	0	0	0
+-19.963624334645182	294.39999999999998	0	0	0
+89.963624334645175	294.39999999999998	0	0	0
+96.867681385356605	294.39999999999998	0	0	0
+89.963624334645175	307.30000000000001	0	0	0
+96.867681385356605	307.30000000000001	0	0	0
+0	193.90000000000001	0	0	0
+70	193.90000000000001	0	0	0
+70	70	0	0	0
+165.09999999999999	70	0	0	0
+165.09999999999999	193.90000000000001	0	0	0
+235.09999999999999	193.90000000000001	0	0	0
+235.09999999999997	0	0	0	0
+0	0	0	0	0
+0	387.80000000000001	0	0	0
+235.09999999999999	387.80000000000001	0	0	0
+235.09999999999997	194.40000000000001	0	0	0
+165.09999999999999	194.40000000000001	0	0	0
+165.09999999999999	317.80000000000001	0	0	0
+70	317.80000000000001	0	0	0
+70	194.40000000000001	0	0	0
+0	194.40000000000001	0	0	0
+-27.117811455330589	79.75	0	0	0
+-27.117811455330589	307.55000000000001	0	0	0
+-19.713458125035373	307.55000000000001	0	0	0
+-19.71345812503538	79.75	0	0	0
+89.713458125035373	79.75	0	0	0
+97.117811455330582	79.75	0	0	0
+89.713458125035373	307.55000000000001	0	0	0
+97.117811455330582	307.55000000000001	0	0	0
+-39.823275122116911	81.849999999999994	0	0	0
+-39.823275122116911	305.44999999999999	0	0	0
+-38.122653808515466	305.44999999999999	0	0	0
+-38.122653808515466	81.849999999999994	0	0	0
+108.12265380851547	81.849999999999994	0	0	0
+109.82327512211691	81.849999999999994	0	0	0
+108.12265380851547	305.44999999999999	0	0	0
+109.82327512211691	305.44999999999999	0	0	0
+-42.524205897255086	81.849999999999994	0	0	0
+-42.524205897255086	305.44999999999999	0	0	0
+-40.823627584018951	305.44999999999999	0	0	0
+-40.823627584018951	81.849999999999994	0	0	0
+110.82362758401895	81.849999999999994	0	0	0
+112.52420589725509	81.849999999999994	0	0	0
+110.82362758401895	305.44999999999999	0	0	0
+112.52420589725509	305.44999999999999	0	0	0
+-37.872559993457074	80.010000000000005	0	0	0
+-37.872559993457074	307.80000000000001	0	0	0
+-27.367940482270214	307.80000000000001	0	0	0
+-27.367940482270214	80.010000000000005	0	0	0
+97.367940482270214	80.010000000000005	0	0	0
+107.87255999345707	80.010000000000005	0	0	0
+97.367940482270214	307.80000000000001	0	0	0
+107.87255999345707	307.80000000000001	0	0	0
+96.287897051372454	670.8319025815756	0	0	0
+96.287897051372454	-283.03190258157554	0	0	0
+96.287897051372454	-289.84521547559808	0	0	0
+96.287897051372454	677.64521547559809	0	0	0
+96.287897051372454	-296.65852836962057	0	0	0
+96.287897051372454	684.45852836962058	0	0	0
+96.287897051372454	-303.47184126364317	0	0	0
+96.287897051372454	691.27184126364318	0	0	0
+96.287897051372454	-310.28515415766566	0	0	0
+96.287897051372454	698.08515415766567	0	0	0
+96.287897051372454	-317.09846705168815	0	0	0
+96.287897051372454	704.89846705168816	0	0	0
+96.287897051372454	-323.91177994571063	0	0	0
+96.287897051372454	711.71177994571065	0	0	0
+96.287897051372454	-330.72509283973324	0	0	0
+96.287897051372454	718.52509283973325	0	0	0
+[NumSegments] = 1560
+0	1	-1	0	0	2	18
+1	2	-1	0	0	2	18
+2	3	-1	0	0	2	18
+3	0	-1	0	0	2	18
+4	5	-1	0	0	2	18
+4	6	-1	0	0	2	18
+6	7	-1	0	0	2	18
+7	5	-1	0	0	2	18
+8	9	-1	0	0	2	102
+9	10	-1	0	0	2	102
+10	11	-1	0	0	2	102
+11	8	-1	0	0	2	102
+12	13	-1	0	0	2	102
+12	14	-1	0	0	2	102
+14	15	-1	0	0	2	102
+15	13	-1	0	0	2	102
+16	17	-1	0	0	2	113
+17	18	-1	0	0	2	113
+18	19	-1	0	0	2	113
+19	16	-1	0	0	2	113
+20	21	-1	0	0	2	113
+20	22	-1	0	0	2	113
+22	23	-1	0	0	2	113
+23	21	-1	0	0	2	113
+24	25	-1	0	0	2	124
+25	26	-1	0	0	2	124
+26	27	-1	0	0	2	124
+27	24	-1	0	0	2	124
+28	29	-1	0	0	2	124
+28	30	-1	0	0	2	124
+30	31	-1	0	0	2	124
+31	29	-1	0	0	2	124
+32	33	-1	0	0	2	135
+33	34	-1	0	0	2	135
+34	35	-1	0	0	2	135
+35	32	-1	0	0	2	135
+36	37	-1	0	0	2	135
+36	38	-1	0	0	2	135
+38	39	-1	0	0	2	135
+39	37	-1	0	0	2	135
+40	41	-1	0	0	2	146
+41	42	-1	0	0	2	146
+42	43	-1	0	0	2	146
+43	40	-1	0	0	2	146
+44	45	-1	0	0	2	146
+44	46	-1	0	0	2	146
+46	47	-1	0	0	2	146
+47	45	-1	0	0	2	146
+48	49	-1	0	0	2	157
+49	50	-1	0	0	2	157
+50	51	-1	0	0	2	157
+51	48	-1	0	0	2	157
+52	53	-1	0	0	2	157
+52	54	-1	0	0	2	157
+54	55	-1	0	0	2	157
+55	53	-1	0	0	2	157
+56	57	-1	0	0	2	168
+57	58	-1	0	0	2	168
+58	59	-1	0	0	2	168
+59	56	-1	0	0	2	168
+60	61	-1	0	0	2	168
+60	62	-1	0	0	2	168
+62	63	-1	0	0	2	168
+63	61	-1	0	0	2	168
+64	65	-1	0	0	2	179
+65	66	-1	0	0	2	179
+66	67	-1	0	0	2	179
+67	64	-1	0	0	2	179
+68	69	-1	0	0	2	179
+68	70	-1	0	0	2	179
+70	71	-1	0	0	2	179
+71	69	-1	0	0	2	179
+72	73	-1	0	0	2	19
+73	74	-1	0	0	2	19
+74	75	-1	0	0	2	19
+75	72	-1	0	0	2	19
+76	77	-1	0	0	2	19
+76	78	-1	0	0	2	19
+78	79	-1	0	0	2	19
+79	77	-1	0	0	2	19
+80	81	-1	0	0	2	30
+81	82	-1	0	0	2	30
+82	83	-1	0	0	2	30
+83	80	-1	0	0	2	30
+84	85	-1	0	0	2	30
+84	86	-1	0	0	2	30
+86	87	-1	0	0	2	30
+87	85	-1	0	0	2	30
+88	89	-1	0	0	2	41
+89	90	-1	0	0	2	41
+90	91	-1	0	0	2	41
+91	88	-1	0	0	2	41
+92	93	-1	0	0	2	41
+92	94	-1	0	0	2	41
+94	95	-1	0	0	2	41
+95	93	-1	0	0	2	41
+96	97	-1	0	0	2	52
+97	98	-1	0	0	2	52
+98	99	-1	0	0	2	52
+99	96	-1	0	0	2	52
+100	101	-1	0	0	2	52
+100	102	-1	0	0	2	52
+102	103	-1	0	0	2	52
+103	101	-1	0	0	2	52
+104	105	-1	0	0	2	63
+105	106	-1	0	0	2	63
+106	107	-1	0	0	2	63
+107	104	-1	0	0	2	63
+108	109	-1	0	0	2	63
+108	110	-1	0	0	2	63
+110	111	-1	0	0	2	63
+111	109	-1	0	0	2	63
+112	113	-1	0	0	2	74
+113	114	-1	0	0	2	74
+114	115	-1	0	0	2	74
+115	112	-1	0	0	2	74
+116	117	-1	0	0	2	74
+116	118	-1	0	0	2	74
+118	119	-1	0	0	2	74
+119	117	-1	0	0	2	74
+120	121	-1	0	0	2	85
+121	122	-1	0	0	2	85
+122	123	-1	0	0	2	85
+123	120	-1	0	0	2	85
+124	125	-1	0	0	2	85
+124	126	-1	0	0	2	85
+126	127	-1	0	0	2	85
+127	125	-1	0	0	2	85
+128	129	-1	0	0	2	96
+129	130	-1	0	0	2	96
+130	131	-1	0	0	2	96
+131	128	-1	0	0	2	96
+132	133	-1	0	0	2	96
+132	134	-1	0	0	2	96
+134	135	-1	0	0	2	96
+135	133	-1	0	0	2	96
+136	137	-1	0	0	2	100
+137	138	-1	0	0	2	100
+138	139	-1	0	0	2	100
+139	136	-1	0	0	2	100
+140	141	-1	0	0	2	100
+140	142	-1	0	0	2	100
+142	143	-1	0	0	2	100
+143	141	-1	0	0	2	100
+144	145	-1	0	0	2	101
+145	146	-1	0	0	2	101
+146	147	-1	0	0	2	101
+147	144	-1	0	0	2	101
+148	149	-1	0	0	2	101
+148	150	-1	0	0	2	101
+150	151	-1	0	0	2	101
+151	149	-1	0	0	2	101
+152	153	-1	0	0	2	103
+153	154	-1	0	0	2	103
+154	155	-1	0	0	2	103
+155	152	-1	0	0	2	103
+156	157	-1	0	0	2	103
+156	158	-1	0	0	2	103
+158	159	-1	0	0	2	103
+159	157	-1	0	0	2	103
+160	161	-1	0	0	2	104
+161	162	-1	0	0	2	104
+162	163	-1	0	0	2	104
+163	160	-1	0	0	2	104
+164	165	-1	0	0	2	104
+164	166	-1	0	0	2	104
+166	167	-1	0	0	2	104
+167	165	-1	0	0	2	104
+168	169	-1	0	0	2	105
+169	170	-1	0	0	2	105
+170	171	-1	0	0	2	105
+171	168	-1	0	0	2	105
+172	173	-1	0	0	2	105
+172	174	-1	0	0	2	105
+174	175	-1	0	0	2	105
+175	173	-1	0	0	2	105
+176	177	-1	0	0	2	106
+177	178	-1	0	0	2	106
+178	179	-1	0	0	2	106
+179	176	-1	0	0	2	106
+180	181	-1	0	0	2	106
+180	182	-1	0	0	2	106
+182	183	-1	0	0	2	106
+183	181	-1	0	0	2	106
+184	185	-1	0	0	2	107
+185	186	-1	0	0	2	107
+186	187	-1	0	0	2	107
+187	184	-1	0	0	2	107
+188	189	-1	0	0	2	107
+188	190	-1	0	0	2	107
+190	191	-1	0	0	2	107
+191	189	-1	0	0	2	107
+192	193	-1	0	0	2	108
+193	194	-1	0	0	2	108
+194	195	-1	0	0	2	108
+195	192	-1	0	0	2	108
+196	197	-1	0	0	2	108
+196	198	-1	0	0	2	108
+198	199	-1	0	0	2	108
+199	197	-1	0	0	2	108
+200	201	-1	0	0	2	109
+201	202	-1	0	0	2	109
+202	203	-1	0	0	2	109
+203	200	-1	0	0	2	109
+204	205	-1	0	0	2	109
+204	206	-1	0	0	2	109
+206	207	-1	0	0	2	109
+207	205	-1	0	0	2	109
+208	209	-1	0	0	2	110
+209	210	-1	0	0	2	110
+210	211	-1	0	0	2	110
+211	208	-1	0	0	2	110
+212	213	-1	0	0	2	110
+212	214	-1	0	0	2	110
+214	215	-1	0	0	2	110
+215	213	-1	0	0	2	110
+216	217	-1	0	0	2	111
+217	218	-1	0	0	2	111
+218	219	-1	0	0	2	111
+219	216	-1	0	0	2	111
+220	221	-1	0	0	2	111
+220	222	-1	0	0	2	111
+222	223	-1	0	0	2	111
+223	221	-1	0	0	2	111
+224	225	-1	0	0	2	112
+225	226	-1	0	0	2	112
+226	227	-1	0	0	2	112
+227	224	-1	0	0	2	112
+228	229	-1	0	0	2	112
+228	230	-1	0	0	2	112
+230	231	-1	0	0	2	112
+231	229	-1	0	0	2	112
+232	233	-1	0	0	2	114
+233	234	-1	0	0	2	114
+234	235	-1	0	0	2	114
+235	232	-1	0	0	2	114
+236	237	-1	0	0	2	114
+236	238	-1	0	0	2	114
+238	239	-1	0	0	2	114
+239	237	-1	0	0	2	114
+240	241	-1	0	0	2	115
+241	242	-1	0	0	2	115
+242	243	-1	0	0	2	115
+243	240	-1	0	0	2	115
+244	245	-1	0	0	2	115
+244	246	-1	0	0	2	115
+246	247	-1	0	0	2	115
+247	245	-1	0	0	2	115
+248	249	-1	0	0	2	116
+249	250	-1	0	0	2	116
+250	251	-1	0	0	2	116
+251	248	-1	0	0	2	116
+252	253	-1	0	0	2	116
+252	254	-1	0	0	2	116
+254	255	-1	0	0	2	116
+255	253	-1	0	0	2	116
+256	257	-1	0	0	2	117
+257	258	-1	0	0	2	117
+258	259	-1	0	0	2	117
+259	256	-1	0	0	2	117
+260	261	-1	0	0	2	117
+260	262	-1	0	0	2	117
+262	263	-1	0	0	2	117
+263	261	-1	0	0	2	117
+264	265	-1	0	0	2	118
+265	266	-1	0	0	2	118
+266	267	-1	0	0	2	118
+267	264	-1	0	0	2	118
+268	269	-1	0	0	2	118
+268	270	-1	0	0	2	118
+270	271	-1	0	0	2	118
+271	269	-1	0	0	2	118
+272	273	-1	0	0	2	119
+273	274	-1	0	0	2	119
+274	275	-1	0	0	2	119
+275	272	-1	0	0	2	119
+276	277	-1	0	0	2	119
+276	278	-1	0	0	2	119
+278	279	-1	0	0	2	119
+279	277	-1	0	0	2	119
+280	281	-1	0	0	2	120
+281	282	-1	0	0	2	120
+282	283	-1	0	0	2	120
+283	280	-1	0	0	2	120
+284	285	-1	0	0	2	120
+284	286	-1	0	0	2	120
+286	287	-1	0	0	2	120
+287	285	-1	0	0	2	120
+288	289	-1	0	0	2	121
+289	290	-1	0	0	2	121
+290	291	-1	0	0	2	121
+291	288	-1	0	0	2	121
+292	293	-1	0	0	2	121
+292	294	-1	0	0	2	121
+294	295	-1	0	0	2	121
+295	293	-1	0	0	2	121
+296	297	-1	0	0	2	122
+297	298	-1	0	0	2	122
+298	299	-1	0	0	2	122
+299	296	-1	0	0	2	122
+300	301	-1	0	0	2	122
+300	302	-1	0	0	2	122
+302	303	-1	0	0	2	122
+303	301	-1	0	0	2	122
+304	305	-1	0	0	2	123
+305	306	-1	0	0	2	123
+306	307	-1	0	0	2	123
+307	304	-1	0	0	2	123
+308	309	-1	0	0	2	123
+308	310	-1	0	0	2	123
+310	311	-1	0	0	2	123
+311	309	-1	0	0	2	123
+312	313	-1	0	0	2	125
+313	314	-1	0	0	2	125
+314	315	-1	0	0	2	125
+315	312	-1	0	0	2	125
+316	317	-1	0	0	2	125
+316	318	-1	0	0	2	125
+318	319	-1	0	0	2	125
+319	317	-1	0	0	2	125
+320	321	-1	0	0	2	126
+321	322	-1	0	0	2	126
+322	323	-1	0	0	2	126
+323	320	-1	0	0	2	126
+324	325	-1	0	0	2	126
+324	326	-1	0	0	2	126
+326	327	-1	0	0	2	126
+327	325	-1	0	0	2	126
+328	329	-1	0	0	2	127
+329	330	-1	0	0	2	127
+330	331	-1	0	0	2	127
+331	328	-1	0	0	2	127
+332	333	-1	0	0	2	127
+332	334	-1	0	0	2	127
+334	335	-1	0	0	2	127
+335	333	-1	0	0	2	127
+336	337	-1	0	0	2	128
+337	338	-1	0	0	2	128
+338	339	-1	0	0	2	128
+339	336	-1	0	0	2	128
+340	341	-1	0	0	2	128
+340	342	-1	0	0	2	128
+342	343	-1	0	0	2	128
+343	341	-1	0	0	2	128
+344	345	-1	0	0	2	129
+345	346	-1	0	0	2	129
+346	347	-1	0	0	2	129
+347	344	-1	0	0	2	129
+348	349	-1	0	0	2	129
+348	350	-1	0	0	2	129
+350	351	-1	0	0	2	129
+351	349	-1	0	0	2	129
+352	353	-1	0	0	2	130
+353	354	-1	0	0	2	130
+354	355	-1	0	0	2	130
+355	352	-1	0	0	2	130
+356	357	-1	0	0	2	130
+356	358	-1	0	0	2	130
+358	359	-1	0	0	2	130
+359	357	-1	0	0	2	130
+360	361	-1	0	0	2	131
+361	362	-1	0	0	2	131
+362	363	-1	0	0	2	131
+363	360	-1	0	0	2	131
+364	365	-1	0	0	2	131
+364	366	-1	0	0	2	131
+366	367	-1	0	0	2	131
+367	365	-1	0	0	2	131
+368	369	-1	0	0	2	132
+369	370	-1	0	0	2	132
+370	371	-1	0	0	2	132
+371	368	-1	0	0	2	132
+372	373	-1	0	0	2	132
+372	374	-1	0	0	2	132
+374	375	-1	0	0	2	132
+375	373	-1	0	0	2	132
+376	377	-1	0	0	2	133
+377	378	-1	0	0	2	133
+378	379	-1	0	0	2	133
+379	376	-1	0	0	2	133
+380	381	-1	0	0	2	133
+380	382	-1	0	0	2	133
+382	383	-1	0	0	2	133
+383	381	-1	0	0	2	133
+384	385	-1	0	0	2	134
+385	386	-1	0	0	2	134
+386	387	-1	0	0	2	134
+387	384	-1	0	0	2	134
+388	389	-1	0	0	2	134
+388	390	-1	0	0	2	134
+390	391	-1	0	0	2	134
+391	389	-1	0	0	2	134
+392	393	-1	0	0	2	136
+393	394	-1	0	0	2	136
+394	395	-1	0	0	2	136
+395	392	-1	0	0	2	136
+396	397	-1	0	0	2	136
+396	398	-1	0	0	2	136
+398	399	-1	0	0	2	136
+399	397	-1	0	0	2	136
+400	401	-1	0	0	2	137
+401	402	-1	0	0	2	137
+402	403	-1	0	0	2	137
+403	400	-1	0	0	2	137
+404	405	-1	0	0	2	137
+404	406	-1	0	0	2	137
+406	407	-1	0	0	2	137
+407	405	-1	0	0	2	137
+408	409	-1	0	0	2	138
+409	410	-1	0	0	2	138
+410	411	-1	0	0	2	138
+411	408	-1	0	0	2	138
+412	413	-1	0	0	2	138
+412	414	-1	0	0	2	138
+414	415	-1	0	0	2	138
+415	413	-1	0	0	2	138
+416	417	-1	0	0	2	139
+417	418	-1	0	0	2	139
+418	419	-1	0	0	2	139
+419	416	-1	0	0	2	139
+420	421	-1	0	0	2	139
+420	422	-1	0	0	2	139
+422	423	-1	0	0	2	139
+423	421	-1	0	0	2	139
+424	425	-1	0	0	2	140
+425	426	-1	0	0	2	140
+426	427	-1	0	0	2	140
+427	424	-1	0	0	2	140
+428	429	-1	0	0	2	140
+428	430	-1	0	0	2	140
+430	431	-1	0	0	2	140
+431	429	-1	0	0	2	140
+432	433	-1	0	0	2	141
+433	434	-1	0	0	2	141
+434	435	-1	0	0	2	141
+435	432	-1	0	0	2	141
+436	437	-1	0	0	2	141
+436	438	-1	0	0	2	141
+438	439	-1	0	0	2	141
+439	437	-1	0	0	2	141
+440	441	-1	0	0	2	142
+441	442	-1	0	0	2	142
+442	443	-1	0	0	2	142
+443	440	-1	0	0	2	142
+444	445	-1	0	0	2	142
+444	446	-1	0	0	2	142
+446	447	-1	0	0	2	142
+447	445	-1	0	0	2	142
+448	449	-1	0	0	2	143
+449	450	-1	0	0	2	143
+450	451	-1	0	0	2	143
+451	448	-1	0	0	2	143
+452	453	-1	0	0	2	143
+452	454	-1	0	0	2	143
+454	455	-1	0	0	2	143
+455	453	-1	0	0	2	143
+456	457	-1	0	0	2	144
+457	458	-1	0	0	2	144
+458	459	-1	0	0	2	144
+459	456	-1	0	0	2	144
+460	461	-1	0	0	2	144
+460	462	-1	0	0	2	144
+462	463	-1	0	0	2	144
+463	461	-1	0	0	2	144
+464	465	-1	0	0	2	145
+465	466	-1	0	0	2	145
+466	467	-1	0	0	2	145
+467	464	-1	0	0	2	145
+468	469	-1	0	0	2	145
+468	470	-1	0	0	2	145
+470	471	-1	0	0	2	145
+471	469	-1	0	0	2	145
+472	473	-1	0	0	2	147
+473	474	-1	0	0	2	147
+474	475	-1	0	0	2	147
+475	472	-1	0	0	2	147
+476	477	-1	0	0	2	147
+476	478	-1	0	0	2	147
+478	479	-1	0	0	2	147
+479	477	-1	0	0	2	147
+480	481	-1	0	0	2	148
+481	482	-1	0	0	2	148
+482	483	-1	0	0	2	148
+483	480	-1	0	0	2	148
+484	485	-1	0	0	2	148
+484	486	-1	0	0	2	148
+486	487	-1	0	0	2	148
+487	485	-1	0	0	2	148
+488	489	-1	0	0	2	149
+489	490	-1	0	0	2	149
+490	491	-1	0	0	2	149
+491	488	-1	0	0	2	149
+492	493	-1	0	0	2	149
+492	494	-1	0	0	2	149
+494	495	-1	0	0	2	149
+495	493	-1	0	0	2	149
+496	497	-1	0	0	2	150
+497	498	-1	0	0	2	150
+498	499	-1	0	0	2	150
+499	496	-1	0	0	2	150
+500	501	-1	0	0	2	150
+500	502	-1	0	0	2	150
+502	503	-1	0	0	2	150
+503	501	-1	0	0	2	150
+504	505	-1	0	0	2	151
+505	506	-1	0	0	2	151
+506	507	-1	0	0	2	151
+507	504	-1	0	0	2	151
+508	509	-1	0	0	2	151
+508	510	-1	0	0	2	151
+510	511	-1	0	0	2	151
+511	509	-1	0	0	2	151
+512	513	-1	0	0	2	152
+513	514	-1	0	0	2	152
+514	515	-1	0	0	2	152
+515	512	-1	0	0	2	152
+516	517	-1	0	0	2	152
+516	518	-1	0	0	2	152
+518	519	-1	0	0	2	152
+519	517	-1	0	0	2	152
+520	521	-1	0	0	2	153
+521	522	-1	0	0	2	153
+522	523	-1	0	0	2	153
+523	520	-1	0	0	2	153
+524	525	-1	0	0	2	153
+524	526	-1	0	0	2	153
+526	527	-1	0	0	2	153
+527	525	-1	0	0	2	153
+528	529	-1	0	0	2	154
+529	530	-1	0	0	2	154
+530	531	-1	0	0	2	154
+531	528	-1	0	0	2	154
+532	533	-1	0	0	2	154
+532	534	-1	0	0	2	154
+534	535	-1	0	0	2	154
+535	533	-1	0	0	2	154
+536	537	-1	0	0	2	155
+537	538	-1	0	0	2	155
+538	539	-1	0	0	2	155
+539	536	-1	0	0	2	155
+540	541	-1	0	0	2	155
+540	542	-1	0	0	2	155
+542	543	-1	0	0	2	155
+543	541	-1	0	0	2	155
+544	545	-1	0	0	2	156
+545	546	-1	0	0	2	156
+546	547	-1	0	0	2	156
+547	544	-1	0	0	2	156
+548	549	-1	0	0	2	156
+548	550	-1	0	0	2	156
+550	551	-1	0	0	2	156
+551	549	-1	0	0	2	156
+552	553	-1	0	0	2	158
+553	554	-1	0	0	2	158
+554	555	-1	0	0	2	158
+555	552	-1	0	0	2	158
+556	557	-1	0	0	2	158
+556	558	-1	0	0	2	158
+558	559	-1	0	0	2	158
+559	557	-1	0	0	2	158
+560	561	-1	0	0	2	159
+561	562	-1	0	0	2	159
+562	563	-1	0	0	2	159
+563	560	-1	0	0	2	159
+564	565	-1	0	0	2	159
+564	566	-1	0	0	2	159
+566	567	-1	0	0	2	159
+567	565	-1	0	0	2	159
+568	569	-1	0	0	2	160
+569	570	-1	0	0	2	160
+570	571	-1	0	0	2	160
+571	568	-1	0	0	2	160
+572	573	-1	0	0	2	160
+572	574	-1	0	0	2	160
+574	575	-1	0	0	2	160
+575	573	-1	0	0	2	160
+576	577	-1	0	0	2	161
+577	578	-1	0	0	2	161
+578	579	-1	0	0	2	161
+579	576	-1	0	0	2	161
+580	581	-1	0	0	2	161
+580	582	-1	0	0	2	161
+582	583	-1	0	0	2	161
+583	581	-1	0	0	2	161
+584	585	-1	0	0	2	162
+585	586	-1	0	0	2	162
+586	587	-1	0	0	2	162
+587	584	-1	0	0	2	162
+588	589	-1	0	0	2	162
+588	590	-1	0	0	2	162
+590	591	-1	0	0	2	162
+591	589	-1	0	0	2	162
+592	593	-1	0	0	2	163
+593	594	-1	0	0	2	163
+594	595	-1	0	0	2	163
+595	592	-1	0	0	2	163
+596	597	-1	0	0	2	163
+596	598	-1	0	0	2	163
+598	599	-1	0	0	2	163
+599	597	-1	0	0	2	163
+600	601	-1	0	0	2	164
+601	602	-1	0	0	2	164
+602	603	-1	0	0	2	164
+603	600	-1	0	0	2	164
+604	605	-1	0	0	2	164
+604	606	-1	0	0	2	164
+606	607	-1	0	0	2	164
+607	605	-1	0	0	2	164
+608	609	-1	0	0	2	165
+609	610	-1	0	0	2	165
+610	611	-1	0	0	2	165
+611	608	-1	0	0	2	165
+612	613	-1	0	0	2	165
+612	614	-1	0	0	2	165
+614	615	-1	0	0	2	165
+615	613	-1	0	0	2	165
+616	617	-1	0	0	2	166
+617	618	-1	0	0	2	166
+618	619	-1	0	0	2	166
+619	616	-1	0	0	2	166
+620	621	-1	0	0	2	166
+620	622	-1	0	0	2	166
+622	623	-1	0	0	2	166
+623	621	-1	0	0	2	166
+624	625	-1	0	0	2	167
+625	626	-1	0	0	2	167
+626	627	-1	0	0	2	167
+627	624	-1	0	0	2	167
+628	629	-1	0	0	2	167
+628	630	-1	0	0	2	167
+630	631	-1	0	0	2	167
+631	629	-1	0	0	2	167
+632	633	-1	0	0	2	169
+633	634	-1	0	0	2	169
+634	635	-1	0	0	2	169
+635	632	-1	0	0	2	169
+636	637	-1	0	0	2	169
+636	638	-1	0	0	2	169
+638	639	-1	0	0	2	169
+639	637	-1	0	0	2	169
+640	641	-1	0	0	2	170
+641	642	-1	0	0	2	170
+642	643	-1	0	0	2	170
+643	640	-1	0	0	2	170
+644	645	-1	0	0	2	170
+644	646	-1	0	0	2	170
+646	647	-1	0	0	2	170
+647	645	-1	0	0	2	170
+648	649	-1	0	0	2	171
+649	650	-1	0	0	2	171
+650	651	-1	0	0	2	171
+651	648	-1	0	0	2	171
+652	653	-1	0	0	2	171
+652	654	-1	0	0	2	171
+654	655	-1	0	0	2	171
+655	653	-1	0	0	2	171
+656	657	-1	0	0	2	172
+657	658	-1	0	0	2	172
+658	659	-1	0	0	2	172
+659	656	-1	0	0	2	172
+660	661	-1	0	0	2	172
+660	662	-1	0	0	2	172
+662	663	-1	0	0	2	172
+663	661	-1	0	0	2	172
+664	665	-1	0	0	2	173
+665	666	-1	0	0	2	173
+666	667	-1	0	0	2	173
+667	664	-1	0	0	2	173
+668	669	-1	0	0	2	173
+668	670	-1	0	0	2	173
+670	671	-1	0	0	2	173
+671	669	-1	0	0	2	173
+672	673	-1	0	0	2	174
+673	674	-1	0	0	2	174
+674	675	-1	0	0	2	174
+675	672	-1	0	0	2	174
+676	677	-1	0	0	2	174
+676	678	-1	0	0	2	174
+678	679	-1	0	0	2	174
+679	677	-1	0	0	2	174
+680	681	-1	0	0	2	175
+681	682	-1	0	0	2	175
+682	683	-1	0	0	2	175
+683	680	-1	0	0	2	175
+684	685	-1	0	0	2	175
+684	686	-1	0	0	2	175
+686	687	-1	0	0	2	175
+687	685	-1	0	0	2	175
+688	689	-1	0	0	2	176
+689	690	-1	0	0	2	176
+690	691	-1	0	0	2	176
+691	688	-1	0	0	2	176
+692	693	-1	0	0	2	176
+692	694	-1	0	0	2	176
+694	695	-1	0	0	2	176
+695	693	-1	0	0	2	176
+696	697	-1	0	0	2	177
+697	698	-1	0	0	2	177
+698	699	-1	0	0	2	177
+699	696	-1	0	0	2	177
+700	701	-1	0	0	2	177
+700	702	-1	0	0	2	177
+702	703	-1	0	0	2	177
+703	701	-1	0	0	2	177
+704	705	-1	0	0	2	178
+705	706	-1	0	0	2	178
+706	707	-1	0	0	2	178
+707	704	-1	0	0	2	178
+708	709	-1	0	0	2	178
+708	710	-1	0	0	2	178
+710	711	-1	0	0	2	178
+711	709	-1	0	0	2	178
+712	713	-1	0	0	2	180
+713	714	-1	0	0	2	180
+714	715	-1	0	0	2	180
+715	712	-1	0	0	2	180
+716	717	-1	0	0	2	180
+716	718	-1	0	0	2	180
+718	719	-1	0	0	2	180
+719	717	-1	0	0	2	180
+720	721	-1	0	0	2	181
+721	722	-1	0	0	2	181
+722	723	-1	0	0	2	181
+723	720	-1	0	0	2	181
+724	725	-1	0	0	2	181
+724	726	-1	0	0	2	181
+726	727	-1	0	0	2	181
+727	725	-1	0	0	2	181
+728	729	-1	0	0	2	182
+729	730	-1	0	0	2	182
+730	731	-1	0	0	2	182
+731	728	-1	0	0	2	182
+732	733	-1	0	0	2	182
+732	734	-1	0	0	2	182
+734	735	-1	0	0	2	182
+735	733	-1	0	0	2	182
+736	737	-1	0	0	2	183
+737	738	-1	0	0	2	183
+738	739	-1	0	0	2	183
+739	736	-1	0	0	2	183
+740	741	-1	0	0	2	183
+740	742	-1	0	0	2	183
+742	743	-1	0	0	2	183
+743	741	-1	0	0	2	183
+744	745	-1	0	0	2	184
+745	746	-1	0	0	2	184
+746	747	-1	0	0	2	184
+747	744	-1	0	0	2	184
+748	749	-1	0	0	2	184
+748	750	-1	0	0	2	184
+750	751	-1	0	0	2	184
+751	749	-1	0	0	2	184
+752	753	-1	0	0	2	185
+753	754	-1	0	0	2	185
+754	755	-1	0	0	2	185
+755	752	-1	0	0	2	185
+756	757	-1	0	0	2	185
+756	758	-1	0	0	2	185
+758	759	-1	0	0	2	185
+759	757	-1	0	0	2	185
+760	761	-1	0	0	2	186
+761	762	-1	0	0	2	186
+762	763	-1	0	0	2	186
+763	760	-1	0	0	2	186
+764	765	-1	0	0	2	186
+764	766	-1	0	0	2	186
+766	767	-1	0	0	2	186
+767	765	-1	0	0	2	186
+768	769	-1	0	0	2	187
+769	770	-1	0	0	2	187
+770	771	-1	0	0	2	187
+771	768	-1	0	0	2	187
+772	773	-1	0	0	2	187
+772	774	-1	0	0	2	187
+774	775	-1	0	0	2	187
+775	773	-1	0	0	2	187
+776	777	-1	0	0	2	188
+777	778	-1	0	0	2	188
+778	779	-1	0	0	2	188
+779	776	-1	0	0	2	188
+780	781	-1	0	0	2	188
+780	782	-1	0	0	2	188
+782	783	-1	0	0	2	188
+783	781	-1	0	0	2	188
+784	785	-1	0	0	2	189
+785	786	-1	0	0	2	189
+786	787	-1	0	0	2	189
+787	784	-1	0	0	2	189
+788	789	-1	0	0	2	189
+788	790	-1	0	0	2	189
+790	791	-1	0	0	2	189
+791	789	-1	0	0	2	189
+792	793	-1	0	0	2	20
+793	794	-1	0	0	2	20
+794	795	-1	0	0	2	20
+795	792	-1	0	0	2	20
+796	797	-1	0	0	2	20
+796	798	-1	0	0	2	20
+798	799	-1	0	0	2	20
+799	797	-1	0	0	2	20
+800	801	-1	0	0	2	21
+801	802	-1	0	0	2	21
+802	803	-1	0	0	2	21
+803	800	-1	0	0	2	21
+804	805	-1	0	0	2	21
+804	806	-1	0	0	2	21
+806	807	-1	0	0	2	21
+807	805	-1	0	0	2	21
+808	809	-1	0	0	2	22
+809	810	-1	0	0	2	22
+810	811	-1	0	0	2	22
+811	808	-1	0	0	2	22
+812	813	-1	0	0	2	22
+812	814	-1	0	0	2	22
+814	815	-1	0	0	2	22
+815	813	-1	0	0	2	22
+816	817	-1	0	0	2	23
+817	818	-1	0	0	2	23
+818	819	-1	0	0	2	23
+819	816	-1	0	0	2	23
+820	821	-1	0	0	2	23
+820	822	-1	0	0	2	23
+822	823	-1	0	0	2	23
+823	821	-1	0	0	2	23
+824	825	-1	0	0	2	24
+825	826	-1	0	0	2	24
+826	827	-1	0	0	2	24
+827	824	-1	0	0	2	24
+828	829	-1	0	0	2	24
+828	830	-1	0	0	2	24
+830	831	-1	0	0	2	24
+831	829	-1	0	0	2	24
+832	833	-1	0	0	2	25
+833	834	-1	0	0	2	25
+834	835	-1	0	0	2	25
+835	832	-1	0	0	2	25
+836	837	-1	0	0	2	25
+836	838	-1	0	0	2	25
+838	839	-1	0	0	2	25
+839	837	-1	0	0	2	25
+840	841	-1	0	0	2	26
+841	842	-1	0	0	2	26
+842	843	-1	0	0	2	26
+843	840	-1	0	0	2	26
+844	845	-1	0	0	2	26
+844	846	-1	0	0	2	26
+846	847	-1	0	0	2	26
+847	845	-1	0	0	2	26
+848	849	-1	0	0	2	27
+849	850	-1	0	0	2	27
+850	851	-1	0	0	2	27
+851	848	-1	0	0	2	27
+852	853	-1	0	0	2	27
+852	854	-1	0	0	2	27
+854	855	-1	0	0	2	27
+855	853	-1	0	0	2	27
+856	857	-1	0	0	2	28
+857	858	-1	0	0	2	28
+858	859	-1	0	0	2	28
+859	856	-1	0	0	2	28
+860	861	-1	0	0	2	28
+860	862	-1	0	0	2	28
+862	863	-1	0	0	2	28
+863	861	-1	0	0	2	28
+864	865	-1	0	0	2	29
+865	866	-1	0	0	2	29
+866	867	-1	0	0	2	29
+867	864	-1	0	0	2	29
+868	869	-1	0	0	2	29
+868	870	-1	0	0	2	29
+870	871	-1	0	0	2	29
+871	869	-1	0	0	2	29
+872	873	-1	0	0	2	31
+873	874	-1	0	0	2	31
+874	875	-1	0	0	2	31
+875	872	-1	0	0	2	31
+876	877	-1	0	0	2	31
+876	878	-1	0	0	2	31
+878	879	-1	0	0	2	31
+879	877	-1	0	0	2	31
+880	881	-1	0	0	2	32
+881	882	-1	0	0	2	32
+882	883	-1	0	0	2	32
+883	880	-1	0	0	2	32
+884	885	-1	0	0	2	32
+884	886	-1	0	0	2	32
+886	887	-1	0	0	2	32
+887	885	-1	0	0	2	32
+888	889	-1	0	0	2	33
+889	890	-1	0	0	2	33
+890	891	-1	0	0	2	33
+891	888	-1	0	0	2	33
+892	893	-1	0	0	2	33
+892	894	-1	0	0	2	33
+894	895	-1	0	0	2	33
+895	893	-1	0	0	2	33
+896	897	-1	0	0	2	34
+897	898	-1	0	0	2	34
+898	899	-1	0	0	2	34
+899	896	-1	0	0	2	34
+900	901	-1	0	0	2	34
+900	902	-1	0	0	2	34
+902	903	-1	0	0	2	34
+903	901	-1	0	0	2	34
+904	905	-1	0	0	2	35
+905	906	-1	0	0	2	35
+906	907	-1	0	0	2	35
+907	904	-1	0	0	2	35
+908	909	-1	0	0	2	35
+908	910	-1	0	0	2	35
+910	911	-1	0	0	2	35
+911	909	-1	0	0	2	35
+912	913	-1	0	0	2	36
+913	914	-1	0	0	2	36
+914	915	-1	0	0	2	36
+915	912	-1	0	0	2	36
+916	917	-1	0	0	2	36
+916	918	-1	0	0	2	36
+918	919	-1	0	0	2	36
+919	917	-1	0	0	2	36
+920	921	-1	0	0	2	37
+921	922	-1	0	0	2	37
+922	923	-1	0	0	2	37
+923	920	-1	0	0	2	37
+924	925	-1	0	0	2	37
+924	926	-1	0	0	2	37
+926	927	-1	0	0	2	37
+927	925	-1	0	0	2	37
+928	929	-1	0	0	2	38
+929	930	-1	0	0	2	38
+930	931	-1	0	0	2	38
+931	928	-1	0	0	2	38
+932	933	-1	0	0	2	38
+932	934	-1	0	0	2	38
+934	935	-1	0	0	2	38
+935	933	-1	0	0	2	38
+936	937	-1	0	0	2	39
+937	938	-1	0	0	2	39
+938	939	-1	0	0	2	39
+939	936	-1	0	0	2	39
+940	941	-1	0	0	2	39
+940	942	-1	0	0	2	39
+942	943	-1	0	0	2	39
+943	941	-1	0	0	2	39
+944	945	-1	0	0	2	40
+945	946	-1	0	0	2	40
+946	947	-1	0	0	2	40
+947	944	-1	0	0	2	40
+948	949	-1	0	0	2	40
+948	950	-1	0	0	2	40
+950	951	-1	0	0	2	40
+951	949	-1	0	0	2	40
+952	953	-1	0	0	2	42
+953	954	-1	0	0	2	42
+954	955	-1	0	0	2	42
+955	952	-1	0	0	2	42
+956	957	-1	0	0	2	42
+956	958	-1	0	0	2	42
+958	959	-1	0	0	2	42
+959	957	-1	0	0	2	42
+960	961	-1	0	0	2	43
+961	962	-1	0	0	2	43
+962	963	-1	0	0	2	43
+963	960	-1	0	0	2	43
+964	965	-1	0	0	2	43
+964	966	-1	0	0	2	43
+966	967	-1	0	0	2	43
+967	965	-1	0	0	2	43
+968	969	-1	0	0	2	44
+969	970	-1	0	0	2	44
+970	971	-1	0	0	2	44
+971	968	-1	0	0	2	44
+972	973	-1	0	0	2	44
+972	974	-1	0	0	2	44
+974	975	-1	0	0	2	44
+975	973	-1	0	0	2	44
+976	977	-1	0	0	2	45
+977	978	-1	0	0	2	45
+978	979	-1	0	0	2	45
+979	976	-1	0	0	2	45
+980	981	-1	0	0	2	45
+980	982	-1	0	0	2	45
+982	983	-1	0	0	2	45
+983	981	-1	0	0	2	45
+984	985	-1	0	0	2	46
+985	986	-1	0	0	2	46
+986	987	-1	0	0	2	46
+987	984	-1	0	0	2	46
+988	989	-1	0	0	2	46
+988	990	-1	0	0	2	46
+990	991	-1	0	0	2	46
+991	989	-1	0	0	2	46
+992	993	-1	0	0	2	47
+993	994	-1	0	0	2	47
+994	995	-1	0	0	2	47
+995	992	-1	0	0	2	47
+996	997	-1	0	0	2	47
+996	998	-1	0	0	2	47
+998	999	-1	0	0	2	47
+999	997	-1	0	0	2	47
+1000	1001	-1	0	0	2	48
+1001	1002	-1	0	0	2	48
+1002	1003	-1	0	0	2	48
+1003	1000	-1	0	0	2	48
+1004	1005	-1	0	0	2	48
+1004	1006	-1	0	0	2	48
+1006	1007	-1	0	0	2	48
+1007	1005	-1	0	0	2	48
+1008	1009	-1	0	0	2	49
+1009	1010	-1	0	0	2	49
+1010	1011	-1	0	0	2	49
+1011	1008	-1	0	0	2	49
+1012	1013	-1	0	0	2	49
+1012	1014	-1	0	0	2	49
+1014	1015	-1	0	0	2	49
+1015	1013	-1	0	0	2	49
+1016	1017	-1	0	0	2	50
+1017	1018	-1	0	0	2	50
+1018	1019	-1	0	0	2	50
+1019	1016	-1	0	0	2	50
+1020	1021	-1	0	0	2	50
+1020	1022	-1	0	0	2	50
+1022	1023	-1	0	0	2	50
+1023	1021	-1	0	0	2	50
+1024	1025	-1	0	0	2	51
+1025	1026	-1	0	0	2	51
+1026	1027	-1	0	0	2	51
+1027	1024	-1	0	0	2	51
+1028	1029	-1	0	0	2	51
+1028	1030	-1	0	0	2	51
+1030	1031	-1	0	0	2	51
+1031	1029	-1	0	0	2	51
+1032	1033	-1	0	0	2	53
+1033	1034	-1	0	0	2	53
+1034	1035	-1	0	0	2	53
+1035	1032	-1	0	0	2	53
+1036	1037	-1	0	0	2	53
+1036	1038	-1	0	0	2	53
+1038	1039	-1	0	0	2	53
+1039	1037	-1	0	0	2	53
+1040	1041	-1	0	0	2	54
+1041	1042	-1	0	0	2	54
+1042	1043	-1	0	0	2	54
+1043	1040	-1	0	0	2	54
+1044	1045	-1	0	0	2	54
+1044	1046	-1	0	0	2	54
+1046	1047	-1	0	0	2	54
+1047	1045	-1	0	0	2	54
+1048	1049	-1	0	0	2	55
+1049	1050	-1	0	0	2	55
+1050	1051	-1	0	0	2	55
+1051	1048	-1	0	0	2	55
+1052	1053	-1	0	0	2	55
+1052	1054	-1	0	0	2	55
+1054	1055	-1	0	0	2	55
+1055	1053	-1	0	0	2	55
+1056	1057	-1	0	0	2	56
+1057	1058	-1	0	0	2	56
+1058	1059	-1	0	0	2	56
+1059	1056	-1	0	0	2	56
+1060	1061	-1	0	0	2	56
+1060	1062	-1	0	0	2	56
+1062	1063	-1	0	0	2	56
+1063	1061	-1	0	0	2	56
+1064	1065	-1	0	0	2	57
+1065	1066	-1	0	0	2	57
+1066	1067	-1	0	0	2	57
+1067	1064	-1	0	0	2	57
+1068	1069	-1	0	0	2	57
+1068	1070	-1	0	0	2	57
+1070	1071	-1	0	0	2	57
+1071	1069	-1	0	0	2	57
+1072	1073	-1	0	0	2	58
+1073	1074	-1	0	0	2	58
+1074	1075	-1	0	0	2	58
+1075	1072	-1	0	0	2	58
+1076	1077	-1	0	0	2	58
+1076	1078	-1	0	0	2	58
+1078	1079	-1	0	0	2	58
+1079	1077	-1	0	0	2	58
+1080	1081	-1	0	0	2	59
+1081	1082	-1	0	0	2	59
+1082	1083	-1	0	0	2	59
+1083	1080	-1	0	0	2	59
+1084	1085	-1	0	0	2	59
+1084	1086	-1	0	0	2	59
+1086	1087	-1	0	0	2	59
+1087	1085	-1	0	0	2	59
+1088	1089	-1	0	0	2	60
+1089	1090	-1	0	0	2	60
+1090	1091	-1	0	0	2	60
+1091	1088	-1	0	0	2	60
+1092	1093	-1	0	0	2	60
+1092	1094	-1	0	0	2	60
+1094	1095	-1	0	0	2	60
+1095	1093	-1	0	0	2	60
+1096	1097	-1	0	0	2	61
+1097	1098	-1	0	0	2	61
+1098	1099	-1	0	0	2	61
+1099	1096	-1	0	0	2	61
+1100	1101	-1	0	0	2	61
+1100	1102	-1	0	0	2	61
+1102	1103	-1	0	0	2	61
+1103	1101	-1	0	0	2	61
+1104	1105	-1	0	0	2	62
+1105	1106	-1	0	0	2	62
+1106	1107	-1	0	0	2	62
+1107	1104	-1	0	0	2	62
+1108	1109	-1	0	0	2	62
+1108	1110	-1	0	0	2	62
+1110	1111	-1	0	0	2	62
+1111	1109	-1	0	0	2	62
+1112	1113	-1	0	0	2	64
+1113	1114	-1	0	0	2	64
+1114	1115	-1	0	0	2	64
+1115	1112	-1	0	0	2	64
+1116	1117	-1	0	0	2	64
+1116	1118	-1	0	0	2	64
+1118	1119	-1	0	0	2	64
+1119	1117	-1	0	0	2	64
+1120	1121	-1	0	0	2	65
+1121	1122	-1	0	0	2	65
+1122	1123	-1	0	0	2	65
+1123	1120	-1	0	0	2	65
+1124	1125	-1	0	0	2	65
+1124	1126	-1	0	0	2	65
+1126	1127	-1	0	0	2	65
+1127	1125	-1	0	0	2	65
+1128	1129	-1	0	0	2	66
+1129	1130	-1	0	0	2	66
+1130	1131	-1	0	0	2	66
+1131	1128	-1	0	0	2	66
+1132	1133	-1	0	0	2	66
+1132	1134	-1	0	0	2	66
+1134	1135	-1	0	0	2	66
+1135	1133	-1	0	0	2	66
+1136	1137	-1	0	0	2	67
+1137	1138	-1	0	0	2	67
+1138	1139	-1	0	0	2	67
+1139	1136	-1	0	0	2	67
+1140	1141	-1	0	0	2	67
+1140	1142	-1	0	0	2	67
+1142	1143	-1	0	0	2	67
+1143	1141	-1	0	0	2	67
+1144	1145	-1	0	0	2	68
+1145	1146	-1	0	0	2	68
+1146	1147	-1	0	0	2	68
+1147	1144	-1	0	0	2	68
+1148	1149	-1	0	0	2	68
+1148	1150	-1	0	0	2	68
+1150	1151	-1	0	0	2	68
+1151	1149	-1	0	0	2	68
+1152	1153	-1	0	0	2	69
+1153	1154	-1	0	0	2	69
+1154	1155	-1	0	0	2	69
+1155	1152	-1	0	0	2	69
+1156	1157	-1	0	0	2	69
+1156	1158	-1	0	0	2	69
+1158	1159	-1	0	0	2	69
+1159	1157	-1	0	0	2	69
+1160	1161	-1	0	0	2	70
+1161	1162	-1	0	0	2	70
+1162	1163	-1	0	0	2	70
+1163	1160	-1	0	0	2	70
+1164	1165	-1	0	0	2	70
+1164	1166	-1	0	0	2	70
+1166	1167	-1	0	0	2	70
+1167	1165	-1	0	0	2	70
+1168	1169	-1	0	0	2	71
+1169	1170	-1	0	0	2	71
+1170	1171	-1	0	0	2	71
+1171	1168	-1	0	0	2	71
+1172	1173	-1	0	0	2	71
+1172	1174	-1	0	0	2	71
+1174	1175	-1	0	0	2	71
+1175	1173	-1	0	0	2	71
+1176	1177	-1	0	0	2	72
+1177	1178	-1	0	0	2	72
+1178	1179	-1	0	0	2	72
+1179	1176	-1	0	0	2	72
+1180	1181	-1	0	0	2	72
+1180	1182	-1	0	0	2	72
+1182	1183	-1	0	0	2	72
+1183	1181	-1	0	0	2	72
+1184	1185	-1	0	0	2	73
+1185	1186	-1	0	0	2	73
+1186	1187	-1	0	0	2	73
+1187	1184	-1	0	0	2	73
+1188	1189	-1	0	0	2	73
+1188	1190	-1	0	0	2	73
+1190	1191	-1	0	0	2	73
+1191	1189	-1	0	0	2	73
+1192	1193	-1	0	0	2	75
+1193	1194	-1	0	0	2	75
+1194	1195	-1	0	0	2	75
+1195	1192	-1	0	0	2	75
+1196	1197	-1	0	0	2	75
+1196	1198	-1	0	0	2	75
+1198	1199	-1	0	0	2	75
+1199	1197	-1	0	0	2	75
+1200	1201	-1	0	0	2	76
+1201	1202	-1	0	0	2	76
+1202	1203	-1	0	0	2	76
+1203	1200	-1	0	0	2	76
+1204	1205	-1	0	0	2	76
+1204	1206	-1	0	0	2	76
+1206	1207	-1	0	0	2	76
+1207	1205	-1	0	0	2	76
+1208	1209	-1	0	0	2	77
+1209	1210	-1	0	0	2	77
+1210	1211	-1	0	0	2	77
+1211	1208	-1	0	0	2	77
+1212	1213	-1	0	0	2	77
+1212	1214	-1	0	0	2	77
+1214	1215	-1	0	0	2	77
+1215	1213	-1	0	0	2	77
+1216	1217	-1	0	0	2	78
+1217	1218	-1	0	0	2	78
+1218	1219	-1	0	0	2	78
+1219	1216	-1	0	0	2	78
+1220	1221	-1	0	0	2	78
+1220	1222	-1	0	0	2	78
+1222	1223	-1	0	0	2	78
+1223	1221	-1	0	0	2	78
+1224	1225	-1	0	0	2	79
+1225	1226	-1	0	0	2	79
+1226	1227	-1	0	0	2	79
+1227	1224	-1	0	0	2	79
+1228	1229	-1	0	0	2	79
+1228	1230	-1	0	0	2	79
+1230	1231	-1	0	0	2	79
+1231	1229	-1	0	0	2	79
+1232	1233	-1	0	0	2	80
+1233	1234	-1	0	0	2	80
+1234	1235	-1	0	0	2	80
+1235	1232	-1	0	0	2	80
+1236	1237	-1	0	0	2	80
+1236	1238	-1	0	0	2	80
+1238	1239	-1	0	0	2	80
+1239	1237	-1	0	0	2	80
+1240	1241	-1	0	0	2	81
+1241	1242	-1	0	0	2	81
+1242	1243	-1	0	0	2	81
+1243	1240	-1	0	0	2	81
+1244	1245	-1	0	0	2	81
+1244	1246	-1	0	0	2	81
+1246	1247	-1	0	0	2	81
+1247	1245	-1	0	0	2	81
+1248	1249	-1	0	0	2	82
+1249	1250	-1	0	0	2	82
+1250	1251	-1	0	0	2	82
+1251	1248	-1	0	0	2	82
+1252	1253	-1	0	0	2	82
+1252	1254	-1	0	0	2	82
+1254	1255	-1	0	0	2	82
+1255	1253	-1	0	0	2	82
+1256	1257	-1	0	0	2	83
+1257	1258	-1	0	0	2	83
+1258	1259	-1	0	0	2	83
+1259	1256	-1	0	0	2	83
+1260	1261	-1	0	0	2	83
+1260	1262	-1	0	0	2	83
+1262	1263	-1	0	0	2	83
+1263	1261	-1	0	0	2	83
+1264	1265	-1	0	0	2	84
+1265	1266	-1	0	0	2	84
+1266	1267	-1	0	0	2	84
+1267	1264	-1	0	0	2	84
+1268	1269	-1	0	0	2	84
+1268	1270	-1	0	0	2	84
+1270	1271	-1	0	0	2	84
+1271	1269	-1	0	0	2	84
+1272	1273	-1	0	0	2	86
+1273	1274	-1	0	0	2	86
+1274	1275	-1	0	0	2	86
+1275	1272	-1	0	0	2	86
+1276	1277	-1	0	0	2	86
+1276	1278	-1	0	0	2	86
+1278	1279	-1	0	0	2	86
+1279	1277	-1	0	0	2	86
+1280	1281	-1	0	0	2	87
+1281	1282	-1	0	0	2	87
+1282	1283	-1	0	0	2	87
+1283	1280	-1	0	0	2	87
+1284	1285	-1	0	0	2	87
+1284	1286	-1	0	0	2	87
+1286	1287	-1	0	0	2	87
+1287	1285	-1	0	0	2	87
+1288	1289	-1	0	0	2	88
+1289	1290	-1	0	0	2	88
+1290	1291	-1	0	0	2	88
+1291	1288	-1	0	0	2	88
+1292	1293	-1	0	0	2	88
+1292	1294	-1	0	0	2	88
+1294	1295	-1	0	0	2	88
+1295	1293	-1	0	0	2	88
+1296	1297	-1	0	0	2	89
+1297	1298	-1	0	0	2	89
+1298	1299	-1	0	0	2	89
+1299	1296	-1	0	0	2	89
+1300	1301	-1	0	0	2	89
+1300	1302	-1	0	0	2	89
+1302	1303	-1	0	0	2	89
+1303	1301	-1	0	0	2	89
+1304	1305	-1	0	0	2	90
+1305	1306	-1	0	0	2	90
+1306	1307	-1	0	0	2	90
+1307	1304	-1	0	0	2	90
+1308	1309	-1	0	0	2	90
+1308	1310	-1	0	0	2	90
+1310	1311	-1	0	0	2	90
+1311	1309	-1	0	0	2	90
+1312	1313	-1	0	0	2	91
+1313	1314	-1	0	0	2	91
+1314	1315	-1	0	0	2	91
+1315	1312	-1	0	0	2	91
+1316	1317	-1	0	0	2	91
+1316	1318	-1	0	0	2	91
+1318	1319	-1	0	0	2	91
+1319	1317	-1	0	0	2	91
+1320	1321	-1	0	0	2	92
+1321	1322	-1	0	0	2	92
+1322	1323	-1	0	0	2	92
+1323	1320	-1	0	0	2	92
+1324	1325	-1	0	0	2	92
+1324	1326	-1	0	0	2	92
+1326	1327	-1	0	0	2	92
+1327	1325	-1	0	0	2	92
+1328	1329	-1	0	0	2	93
+1329	1330	-1	0	0	2	93
+1330	1331	-1	0	0	2	93
+1331	1328	-1	0	0	2	93
+1332	1333	-1	0	0	2	93
+1332	1334	-1	0	0	2	93
+1334	1335	-1	0	0	2	93
+1335	1333	-1	0	0	2	93
+1336	1337	-1	0	0	2	94
+1337	1338	-1	0	0	2	94
+1338	1339	-1	0	0	2	94
+1339	1336	-1	0	0	2	94
+1340	1341	-1	0	0	2	94
+1340	1342	-1	0	0	2	94
+1342	1343	-1	0	0	2	94
+1343	1341	-1	0	0	2	94
+1344	1345	-1	0	0	2	95
+1345	1346	-1	0	0	2	95
+1346	1347	-1	0	0	2	95
+1347	1344	-1	0	0	2	95
+1348	1349	-1	0	0	2	95
+1348	1350	-1	0	0	2	95
+1350	1351	-1	0	0	2	95
+1351	1349	-1	0	0	2	95
+1352	1353	-1	0	0	2	97
+1353	1354	-1	0	0	2	97
+1354	1355	-1	0	0	2	97
+1355	1352	-1	0	0	2	97
+1356	1357	-1	0	0	2	97
+1356	1358	-1	0	0	2	97
+1358	1359	-1	0	0	2	97
+1359	1357	-1	0	0	2	97
+1360	1361	-1	0	0	2	98
+1361	1362	-1	0	0	2	98
+1362	1363	-1	0	0	2	98
+1363	1360	-1	0	0	2	98
+1364	1365	-1	0	0	2	98
+1364	1366	-1	0	0	2	98
+1366	1367	-1	0	0	2	98
+1367	1365	-1	0	0	2	98
+1368	1369	-1	0	0	2	99
+1369	1370	-1	0	0	2	99
+1370	1371	-1	0	0	2	99
+1371	1368	-1	0	0	2	99
+1372	1373	-1	0	0	2	99
+1372	1374	-1	0	0	2	99
+1374	1375	-1	0	0	2	99
+1375	1373	-1	0	0	2	99
+1376	1377	-1	0	0	1	1
+1377	1378	-1	0	0	1	1
+1378	1379	-1	0	0	1	1
+1379	1376	-1	0	0	1	1
+1380	1381	-1	0	0	1	1
+1380	1382	-1	0	0	1	1
+1382	1383	-1	0	0	1	1
+1383	1381	-1	0	0	1	1
+1384	1385	-1	0	0	1	10
+1385	1386	-1	0	0	1	10
+1386	1387	-1	0	0	1	10
+1387	1384	-1	0	0	1	10
+1388	1389	-1	0	0	1	10
+1388	1390	-1	0	0	1	10
+1390	1391	-1	0	0	1	10
+1391	1389	-1	0	0	1	10
+1392	1393	-1	0	0	1	11
+1393	1394	-1	0	0	1	11
+1394	1395	-1	0	0	1	11
+1395	1392	-1	0	0	1	11
+1396	1397	-1	0	0	1	11
+1396	1398	-1	0	0	1	11
+1398	1399	-1	0	0	1	11
+1399	1397	-1	0	0	1	11
+1400	1401	-1	0	0	1	12
+1401	1402	-1	0	0	1	12
+1402	1403	-1	0	0	1	12
+1403	1400	-1	0	0	1	12
+1404	1405	-1	0	0	1	12
+1404	1406	-1	0	0	1	12
+1406	1407	-1	0	0	1	12
+1407	1405	-1	0	0	1	12
+1408	1409	-1	0	0	1	13
+1409	1410	-1	0	0	1	13
+1410	1411	-1	0	0	1	13
+1411	1408	-1	0	0	1	13
+1412	1413	-1	0	0	1	13
+1412	1414	-1	0	0	1	13
+1414	1415	-1	0	0	1	13
+1415	1413	-1	0	0	1	13
+1416	1417	-1	0	0	1	14
+1417	1418	-1	0	0	1	14
+1418	1419	-1	0	0	1	14
+1419	1416	-1	0	0	1	14
+1420	1421	-1	0	0	1	14
+1420	1422	-1	0	0	1	14
+1422	1423	-1	0	0	1	14
+1423	1421	-1	0	0	1	14
+1424	1425	-1	0	0	1	15
+1425	1426	-1	0	0	1	15
+1426	1427	-1	0	0	1	15
+1427	1424	-1	0	0	1	15
+1428	1429	-1	0	0	1	15
+1428	1430	-1	0	0	1	15
+1430	1431	-1	0	0	1	15
+1431	1429	-1	0	0	1	15
+1432	1433	-1	0	0	1	16
+1433	1434	-1	0	0	1	16
+1434	1435	-1	0	0	1	16
+1435	1432	-1	0	0	1	16
+1436	1437	-1	0	0	1	16
+1436	1438	-1	0	0	1	16
+1438	1439	-1	0	0	1	16
+1439	1437	-1	0	0	1	16
+1440	1441	-1	0	0	1	17
+1441	1442	-1	0	0	1	17
+1442	1443	-1	0	0	1	17
+1443	1440	-1	0	0	1	17
+1444	1445	-1	0	0	1	17
+1444	1446	-1	0	0	1	17
+1446	1447	-1	0	0	1	17
+1447	1445	-1	0	0	1	17
+1448	1449	-1	0	0	1	2
+1449	1450	-1	0	0	1	2
+1450	1451	-1	0	0	1	2
+1451	1448	-1	0	0	1	2
+1452	1453	-1	0	0	1	2
+1452	1454	-1	0	0	1	2
+1454	1455	-1	0	0	1	2
+1455	1453	-1	0	0	1	2
+1456	1457	-1	0	0	1	3
+1457	1458	-1	0	0	1	3
+1458	1459	-1	0	0	1	3
+1459	1456	-1	0	0	1	3
+1460	1461	-1	0	0	1	3
+1460	1462	-1	0	0	1	3
+1462	1463	-1	0	0	1	3
+1463	1461	-1	0	0	1	3
+1464	1465	-1	0	0	1	4
+1465	1466	-1	0	0	1	4
+1466	1467	-1	0	0	1	4
+1467	1464	-1	0	0	1	4
+1468	1469	-1	0	0	1	4
+1468	1470	-1	0	0	1	4
+1470	1471	-1	0	0	1	4
+1471	1469	-1	0	0	1	4
+1472	1473	-1	0	0	1	5
+1473	1474	-1	0	0	1	5
+1474	1475	-1	0	0	1	5
+1475	1472	-1	0	0	1	5
+1476	1477	-1	0	0	1	5
+1476	1478	-1	0	0	1	5
+1478	1479	-1	0	0	1	5
+1479	1477	-1	0	0	1	5
+1480	1481	-1	0	0	1	6
+1481	1482	-1	0	0	1	6
+1482	1483	-1	0	0	1	6
+1483	1480	-1	0	0	1	6
+1484	1485	-1	0	0	1	6
+1484	1486	-1	0	0	1	6
+1486	1487	-1	0	0	1	6
+1487	1485	-1	0	0	1	6
+1488	1489	-1	0	0	1	7
+1489	1490	-1	0	0	1	7
+1490	1491	-1	0	0	1	7
+1491	1488	-1	0	0	1	7
+1492	1493	-1	0	0	1	7
+1492	1494	-1	0	0	1	7
+1494	1495	-1	0	0	1	7
+1495	1493	-1	0	0	1	7
+1496	1497	-1	0	0	1	8
+1497	1498	-1	0	0	1	8
+1498	1499	-1	0	0	1	8
+1499	1496	-1	0	0	1	8
+1500	1501	-1	0	0	1	8
+1500	1502	-1	0	0	1	8
+1502	1503	-1	0	0	1	8
+1503	1501	-1	0	0	1	8
+1504	1505	-1	0	0	1	9
+1505	1506	-1	0	0	1	9
+1506	1507	-1	0	0	1	9
+1507	1504	-1	0	0	1	9
+1508	1509	-1	0	0	1	9
+1508	1510	-1	0	0	1	9
+1510	1511	-1	0	0	1	9
+1511	1509	-1	0	0	1	9
+1512	1513	-1	0	0	3	190
+1513	1514	-1	0	0	3	190
+1514	1515	-1	0	0	3	190
+1515	1516	-1	0	0	3	190
+1516	1517	-1	0	0	3	190
+1517	1518	-1	0	0	3	190
+1518	1519	-1	0	0	3	190
+1519	1512	-1	0	0	3	190
+1520	1521	-1	0	0	3	190
+1521	1522	-1	0	0	3	190
+1522	1523	-1	0	0	3	190
+1523	1524	-1	0	0	3	190
+1524	1525	-1	0	0	3	190
+1525	1526	-1	0	0	3	190
+1526	1527	-1	0	0	3	190
+1527	1520	-1	0	0	3	190
+1528	1529	-1	0	0	0	0
+1529	1530	-1	0	0	0	0
+1530	1531	-1	0	0	0	0
+1531	1528	-1	0	0	0	0
+1532	1533	-1	0	0	0	0
+1532	1534	-1	0	0	0	0
+1534	1535	-1	0	0	0	0
+1535	1533	-1	0	0	0	0
+1536	1537	-1	0	0	0	0
+1537	1538	-1	0	0	0	0
+1538	1539	-1	0	0	0	0
+1539	1536	-1	0	0	0	0
+1540	1541	-1	0	0	0	0
+1540	1542	-1	0	0	0	0
+1542	1543	-1	0	0	0	0
+1543	1541	-1	0	0	0	0
+1544	1545	-1	0	0	0	0
+1545	1546	-1	0	0	0	0
+1546	1547	-1	0	0	0	0
+1547	1544	-1	0	0	0	0
+1548	1549	-1	0	0	0	0
+1548	1550	-1	0	0	0	0
+1550	1551	-1	0	0	0	0
+1551	1549	-1	0	0	0	0
+1552	1553	-1	0	0	0	0
+1553	1554	-1	0	0	0	0
+1554	1555	-1	0	0	0	0
+1555	1552	-1	0	0	0	0
+1556	1557	-1	0	0	0	0
+1556	1558	-1	0	0	0	0
+1558	1559	-1	0	0	0	0
+1559	1557	-1	0	0	0	0
+[NumArcSegments] = 16
+1560	1561	180	1	0	0	0	0	1
+1561	1560	180	1	0	0	0	0	1
+1562	1563	180	1	0	0	0	0	1
+1563	1562	180	1	0	0	0	0	1
+1564	1565	180	1	0	0	0	0	1
+1565	1564	180	1	0	0	0	0	1
+1566	1567	180	1	0	0	0	0	1
+1567	1566	180	1	0	0	0	0	1
+1568	1569	180	1	0	0	0	0	1
+1569	1568	180	1	0	0	0	0	1
+1570	1571	180	1	0	0	0	0	1
+1571	1570	180	1	0	0	0	0	1
+1572	1573	180	1	0	0	0	0	1
+1573	1572	180	1	0	0	0	0	1
+1574	1575	180	1	1	0	0	0	1
+1575	1574	180	1	1	0	0	0	1
+[NumHoles] = 380
+-38.972966256766924	83.374890363691222	2
+108.97296625676694	83.150000000000006	2
+-38.972966256766924	85.97489036369123	2
+108.97296625676694	86.199780727382432	2
+-38.972966256766924	88.574890363691225	2
+108.97296625676694	88.799780727382455	2
+-38.972966256766924	91.174890363691219	2
+108.97296625676694	91.399780727382449	2
+-38.972966256766924	93.774890363691213	2
+108.97296625676694	93.999780727382444	2
+-38.972966256766924	96.374890363691222	2
+108.97296625676694	96.150000000000006	2
+-38.972966256766924	98.97489036369123	2
+108.97296625676694	99.199780727382432	2
+-38.972966256766924	101.57489036369122	2
+108.97296625676694	101.79978072738245	2
+-38.972966256766924	104.17489036369122	2
+108.97296625676694	104.39978072738245	2
+-38.972966256766924	106.77489036369121	2
+108.97296625676694	106.99978072738244	2
+-38.972966256766924	109.37489036369122	2
+108.97296625676694	109.15000000000001	2
+-38.972966256766924	111.97489036369123	2
+108.97296625676694	112.19978072738243	2
+-38.972966256766924	114.57489036369122	2
+108.97296625676694	114.79978072738245	2
+-38.972966256766924	117.17489036369122	2
+108.97296625676694	117.39978072738245	2
+-38.972966256766924	119.77489036369121	2
+108.97296625676694	119.99978072738244	2
+-38.972966256766924	122.37489036369122	2
+108.97296625676694	122.15000000000001	2
+-38.972966256766924	124.97489036369123	2
+108.97296625676694	125.19978072738243	2
+-38.972966256766924	127.57489036369122	2
+108.97296625676694	127.79978072738245	2
+-38.972966256766924	130.17489036369122	2
+108.97296625676694	130.39978072738245	2
+-38.972966256766924	132.77489036369121	2
+108.97296625676694	132.55000000000001	2
+-38.972966256766924	135.37489036369121	2
+108.97296625676694	135.59978072738244	2
+-38.972966256766924	137.97489036369123	2
+108.97296625676694	138.19978072738246	2
+-38.972966256766924	140.57489036369122	2
+108.97296625676694	140.35000000000002	2
+-38.972966256766924	143.17489036369122	2
+108.97296625676694	143.39978072738245	2
+-38.972966256766924	145.77489036369121	2
+108.97296625676694	145.55000000000001	2
+-38.972966256766924	148.37489036369121	2
+108.97296625676694	148.59978072738244	2
+-38.972966256766924	150.97489036369123	2
+108.97296625676694	151.19978072738246	2
+-38.972966256766924	153.57489036369122	2
+108.97296625676694	153.35000000000002	2
+-38.972966256766924	156.17489036369122	2
+108.97296625676694	156.39978072738245	2
+-38.972966256766924	158.77489036369121	2
+108.97296625676694	158.55000000000001	2
+-38.972966256766924	161.37489036369121	2
+108.97296625676694	161.59978072738244	2
+-38.972966256766924	163.97489036369123	2
+108.97296625676694	164.19978072738246	2
+-38.972966256766924	166.57489036369122	2
+108.97296625676694	166.35000000000002	2
+-38.972966256766924	169.17489036369122	2
+108.97296625676694	169.39978072738245	2
+-38.972966256766924	171.77489036369121	2
+108.97296625676694	171.55000000000001	2
+-38.972966256766924	174.37489036369121	2
+108.97296625676694	174.59978072738244	2
+-38.972966256766924	176.97489036369123	2
+108.97296625676694	177.19978072738246	2
+-38.972966256766924	179.57489036369122	2
+108.97296625676694	179.35000000000002	2
+-38.972966256766924	182.17489036369122	2
+108.97296625676694	182.39978072738245	2
+-38.972966256766924	184.77489036369121	2
+108.97296625676694	184.55000000000001	2
+-38.972966256766924	187.37489036369121	2
+108.97296625676694	187.59978072738244	2
+-38.972966256766924	189.97489036369123	2
+108.97296625676694	190.19978072738246	2
+-38.972966256766924	192.57489036369122	2
+108.97296625676694	192.35000000000002	2
+-38.972966256766924	195.17489036369122	2
+108.97296625676694	195.39978072738245	2
+-38.972966256766924	197.77489036369121	2
+108.97296625676694	197.55000000000001	2
+-38.972966256766924	200.37489036369121	2
+108.97296625676694	200.59978072738244	2
+-38.972966256766924	202.97489036369123	2
+108.97296625676694	203.19978072738246	2
+-38.972966256766924	205.57489036369122	2
+108.97296625676694	205.35000000000002	2
+-38.972966256766924	208.17489036369122	2
+108.97296625676694	208.39978072738245	2
+-38.972966256766924	210.77489036369121	2
+108.97296625676694	210.55000000000001	2
+-38.972966256766924	213.37489036369121	2
+108.97296625676694	213.59978072738244	2
+-38.972966256766924	215.97489036369123	2
+108.97296625676694	216.19978072738246	2
+-38.972966256766924	218.57489036369122	2
+108.97296625676694	218.35000000000002	2
+-38.972966256766924	221.17489036369122	2
+108.97296625676694	221.39978072738245	2
+-38.972966256766924	223.77489036369121	2
+108.97296625676694	223.55000000000001	2
+-38.972966256766924	226.37489036369121	2
+108.97296625676694	226.59978072738244	2
+-38.972966256766924	228.97489036369123	2
+108.97296625676694	229.19978072738246	2
+-38.972966256766924	231.57489036369122	2
+108.97296625676694	231.35000000000002	2
+-38.972966256766924	234.17489036369122	2
+108.97296625676694	234.39978072738245	2
+-38.972966256766924	236.77489036369121	2
+108.97296625676694	236.55000000000001	2
+-38.972966256766924	239.37489036369121	2
+108.97296625676694	239.59978072738244	2
+-38.972966256766924	241.97489036369123	2
+108.97296625676694	242.19978072738246	2
+-38.972966256766924	244.57489036369122	2
+108.97296625676694	244.35000000000002	2
+-38.972966256766924	247.17489036369122	2
+108.97296625676694	247.39978072738245	2
+-38.972966256766924	249.77489036369121	2
+108.97296625676694	249.55000000000001	2
+-38.972966256766924	252.37489036369121	2
+108.97296625676694	252.59978072738244	2
+-38.972966256766924	254.97489036369123	2
+108.97296625676694	255.19978072738246	2
+-38.972966256766924	257.57489036369122	2
+108.97296625676694	257.35000000000002	2
+-38.972966256766924	260.17489036369125	2
+108.97296625676694	260.39978072738245	2
+-38.972966256766924	262.77489036369127	2
+108.97296625676694	262.99978072738247	2
+-38.972966256766924	265.37489036369124	2
+108.97296625676694	265.59978072738244	2
+-38.972966256766924	267.9748903636912	2
+108.97296625676694	268.19978072738246	2
+-38.972966256766924	270.57489036369122	2
+108.97296625676694	270.35000000000002	2
+-38.972966256766924	273.17489036369125	2
+108.97296625676694	273.39978072738245	2
+-38.972966256766924	275.77489036369127	2
+108.97296625676694	275.99978072738247	2
+-38.972966256766924	278.37489036369124	2
+108.97296625676694	278.59978072738244	2
+-38.972966256766924	280.9748903636912	2
+108.97296625676694	281.19978072738246	2
+-38.972966256766924	283.57489036369122	2
+108.97296625676694	283.35000000000002	2
+-38.972966256766924	286.17489036369125	2
+108.97296625676694	286.39978072738245	2
+-38.972966256766924	288.77489036369127	2
+108.97296625676694	288.99978072738247	2
+-38.972966256766924	291.37489036369124	2
+108.97296625676694	291.59978072738244	2
+-38.972966256766924	293.9748903636912	2
+108.97296625676694	294.19978072738246	2
+-38.972966256766924	296.57489036369122	2
+108.97296625676694	296.35000000000002	2
+-38.972966256766924	299.17489036369125	2
+108.97296625676694	299.39978072738245	2
+-38.972966256766924	301.77489036369127	2
+108.97296625676694	301.99978072738247	2
+-38.972966256766924	304.37489036369124	2
+108.97296625676694	304.59978072738244	2
+-41.673918349336958	304.37489795101948	2
+111.67391834933696	303.70020409796103	2
+-41.673918349336958	301.77489795101951	2
+111.67391834933696	301.10020409796101	2
+-41.673918349336958	299.17489795101949	2
+111.67391834933696	298.50020409796099	2
+-41.673918349336958	296.57489795101947	2
+111.67391834933696	295.90020409796102	2
+-41.673918349336958	293.9748979510195	2
+111.67391834933696	293.300204097961	2
+-41.673918349336958	291.37489795101948	2
+111.67391834933696	290.70020409796103	2
+-41.673918349336958	288.77489795101951	2
+111.67391834933696	288.10020409796101	2
+-41.673918349336958	286.17489795101949	2
+111.67391834933696	285.50020409796099	2
+-41.673918349336958	283.57489795101947	2
+111.67391834933696	282.90020409796102	2
+-41.673918349336958	280.9748979510195	2
+111.67391834933696	280.300204097961	2
+-41.673918349336958	278.37489795101948	2
+111.67391834933696	277.70020409796103	2
+-41.673918349336958	275.77489795101951	2
+111.67391834933696	275.10020409796101	2
+-41.673918349336958	273.17489795101949	2
+111.67391834933696	272.50020409796099	2
+-41.673918349336958	270.57489795101947	2
+111.67391834933696	269.90020409796102	2
+-41.673918349336958	267.9748979510195	2
+111.67391834933696	267.300204097961	2
+-41.673918349336958	265.37489795101948	2
+111.67391834933696	264.70020409796103	2
+-41.673918349336958	262.77489795101951	2
+111.67391834933696	262.10020409796101	2
+-41.673918349336958	260.17489795101949	2
+111.67391834933696	259.50020409796099	2
+-41.673918349336958	257.57489795101947	2
+111.67391834933696	256.90020409796102	2
+-41.673918349336958	254.9748979510195	2
+111.67391834933696	254.300204097961	2
+-41.673918349336958	252.37489795101948	2
+111.67391834933696	251.70020409796101	2
+-41.673918349336958	249.77489795101948	2
+111.67391834933696	249.10020409796101	2
+-41.673918349336958	247.17489795101949	2
+111.67391834933696	246.50020409796102	2
+-41.673918349336958	244.57489795101949	2
+111.67391834933696	243.90020409796102	2
+-41.673918349336958	241.9748979510195	2
+111.67391834933696	241.300204097961	2
+-41.673918349336958	239.37489795101948	2
+111.67391834933696	238.70020409796101	2
+-41.673918349336958	236.77489795101948	2
+111.67391834933696	236.10020409796101	2
+-41.673918349336958	234.17489795101949	2
+111.67391834933696	233.50020409796102	2
+-41.673918349336958	231.57489795101949	2
+111.67391834933696	230.90020409796102	2
+-41.673918349336958	228.9748979510195	2
+111.67391834933696	228.300204097961	2
+-41.673918349336958	226.37489795101948	2
+111.67391834933696	225.70020409796101	2
+-41.673918349336958	223.77489795101948	2
+111.67391834933696	223.10020409796101	2
+-41.673918349336958	221.17489795101949	2
+111.67391834933696	220.50020409796102	2
+-41.673918349336958	218.57489795101949	2
+111.67391834933696	217.90020409796102	2
+-41.673918349336958	215.9748979510195	2
+111.67391834933696	215.300204097961	2
+-41.673918349336958	213.37489795101948	2
+111.67391834933696	212.70020409796101	2
+-41.673918349336958	210.77489795101948	2
+111.67391834933696	210.10020409796101	2
+-41.673918349336958	208.17489795101949	2
+111.67391834933696	207.50020409796102	2
+-41.673918349336958	205.57489795101949	2
+111.67391834933696	204.90020409796102	2
+-41.673918349336958	202.9748979510195	2
+111.67391834933696	202.300204097961	2
+-41.673918349336958	200.37489795101948	2
+111.67391834933696	199.70020409796101	2
+-41.673918349336958	197.77489795101948	2
+111.67391834933696	197.10020409796101	2
+-41.673918349336958	195.17489795101949	2
+111.67391834933696	194.50020409796102	2
+-41.673918349336958	192.57489795101949	2
+111.67391834933696	191.90020409796102	2
+-41.673918349336958	189.9748979510195	2
+111.67391834933696	189.300204097961	2
+-41.673918349336958	187.37489795101948	2
+111.67391834933696	186.70020409796101	2
+-41.673918349336958	184.77489795101948	2
+111.67391834933696	184.10020409796101	2
+-41.673918349336958	182.17489795101949	2
+111.67391834933696	181.50020409796102	2
+-41.673918349336958	179.57489795101949	2
+111.67391834933696	178.90020409796102	2
+-41.673918349336958	176.9748979510195	2
+111.67391834933696	176.300204097961	2
+-41.673918349336958	174.37489795101948	2
+111.67391834933696	173.70020409796101	2
+-41.673918349336958	171.77489795101948	2
+111.67391834933696	171.10020409796101	2
+-41.673918349336958	169.17489795101949	2
+111.67391834933696	168.50020409796102	2
+-41.673918349336958	166.57489795101949	2
+111.67391834933696	165.90020409796102	2
+-41.673918349336958	163.9748979510195	2
+111.67391834933696	163.300204097961	2
+-41.673918349336958	161.37489795101948	2
+111.67391834933696	160.70020409796101	2
+-41.673918349336958	158.77489795101948	2
+111.67391834933696	158.10020409796101	2
+-41.673918349336958	156.17489795101949	2
+111.67391834933696	155.50020409796102	2
+-41.673918349336958	153.57489795101949	2
+111.67391834933696	152.90020409796102	2
+-41.673918349336958	150.9748979510195	2
+111.67391834933696	150.300204097961	2
+-41.673918349336958	148.37489795101948	2
+111.67391834933696	147.70020409796101	2
+-41.673918349336958	145.77489795101948	2
+111.67391834933696	145.10020409796101	2
+-41.673918349336958	143.17489795101949	2
+111.67391834933696	142.50020409796102	2
+-41.673918349336958	140.57489795101949	2
+111.67391834933696	139.90020409796102	2
+-41.673918349336958	137.9748979510195	2
+111.67391834933696	137.300204097961	2
+-41.673918349336958	135.37489795101948	2
+111.67391834933696	134.70020409796101	2
+-41.673918349336958	132.77489795101948	2
+111.67391834933696	132.10020409796101	2
+-41.673918349336958	130.17489795101949	2
+111.67391834933696	129.50020409796102	2
+-41.673918349336958	127.57489795101949	2
+111.67391834933696	126.90020409796101	2
+-41.673918349336958	124.9748979510195	2
+111.67391834933696	124.30020409796101	2
+-41.673918349336958	122.37489795101949	2
+111.67391834933696	121.70020409796101	2
+-41.673918349336958	119.77489795101948	2
+111.67391834933696	119.10020409796101	2
+-41.673918349336958	117.17489795101949	2
+111.67391834933696	116.50020409796102	2
+-41.673918349336958	114.57489795101949	2
+111.67391834933696	113.90020409796101	2
+-41.673918349336958	111.9748979510195	2
+111.67391834933696	111.30020409796101	2
+-41.673918349336958	109.37489795101949	2
+111.67391834933696	108.70020409796101	2
+-41.673918349336958	106.77489795101948	2
+111.67391834933696	106.10020409796101	2
+-41.673918349336958	104.17489795101949	2
+111.67391834933696	103.50020409796102	2
+-41.673918349336958	101.57489795101949	2
+111.67391834933696	100.90020409796101	2
+-41.673918349336958	98.9748979510195	2
+111.67391834933696	98.300204097961014	2
+-41.673918349336958	96.374897951019491	2
+111.67391834933696	95.700204097961006	2
+-41.673918349336958	93.774897951019483	2
+111.67391834933696	93.100204097961011	2
+-41.673918349336958	91.174897951019489	2
+111.67391834933696	90.500204097961017	2
+-41.673918349336958	88.574897951019494	2
+111.67391834933696	87.900204097961009	2
+-41.673918349336958	85.9748979510195	2
+111.67391834933696	85.300204097961014	2
+-41.673918349336958	83.374897951019491	2
+111.67391834933696	82.700204097961006	2
+-23.41565286000089	87.948985737322147	1
+93.41565286000089	83.452028525355715	1
+-23.41565286000089	101.34898573732214	1
+93.41565286000089	96.85202852535572	1
+-23.41565286000089	114.74898573732214	1
+93.41565286000089	110.25202852535571	1
+-23.41565286000089	128.14898573732214	1
+93.41565286000089	123.65202852535572	1
+-23.41565286000089	141.54898573732214	1
+93.41565286000089	140.05000000000001	1
+-23.41565286000089	154.94898573732215	1
+93.41565286000089	150.45202852535573	1
+-23.41565286000089	168.34898573732215	1
+93.41565286000089	166.85000000000002	1
+-23.41565286000089	181.74898573732213	1
+93.41565286000089	177.25202852535574	1
+-23.41565286000089	195.14898573732214	1
+93.41565286000089	190.65202852535572	1
+-23.41565286000089	208.54898573732214	1
+93.41565286000089	207.05000000000001	1
+-23.41565286000089	221.94898573732215	1
+93.41565286000089	217.45202852535573	1
+-23.41565286000089	235.34898573732215	1
+93.41565286000089	233.85000000000002	1
+-23.41565286000089	248.74898573732213	1
+93.41565286000089	244.25202852535574	1
+-23.41565286000089	262.14898573732216	1
+93.41565286000089	257.65202852535572	1
+-23.41565286000089	275.54898573732214	1
+93.41565286000089	271.05202852535575	1
+-23.41565286000089	288.94898573732212	1
+93.41565286000089	284.45202852535573	1
+-23.41565286000089	302.34898573732215	1
+93.41565286000089	297.85202852535571	1
+42.197435897435895	39.774358974358975	3
+42.197435897435895	348.12820512820514	3
+[NumBlockLabels] = 16
+-23.415634790182981	307.43239782333484	2	-1	0	0
+89.861545191641284	193.65000000000001	2	-1	0	0
+-38.696772015548902	193.64999999999998	6	-1	0	0
+108.97296446531618	193.64999999999998	6	-1	0	0
+-41.397703005688903	193.64999999999998	6	-1	0	0
+111.67391674063703	193.64999999999998	6	-1	0	0
+-32.620250237863644	248.2263451222033	3	-1	0	0
+102.62025023786364	85.262309755593435	3	-1	0	0
+293.26999999999998	193.90000000000001	7	-1	0	0
+567.39688535670871	287.60940415765003	8	-1	0	0
+546.35754074523095	380.32495043042275	9	-1	0	0
+507.00493776181247	468.33235283214708	10	-1	0	0
+450.39176865498814	548.00387160361561	11	-1	0	0
+378.29079754785459	615.94716597141769	12	-1	0	0
+293.14221533804266	669.14836501938908	13	-1	0	0
+197.97256964797137	705.10337028876916	14	-1	0	0

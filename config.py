@@ -10,28 +10,34 @@ mandrel_thickness = 20
 p_cond_width      = 12.9     # radial build per layer
 p_cond_thickness  = 6.9    # axial conductor thickness
 p_cond_insul_thickness = 0.25
-p_conduc_circular = False
+p_conduc_circular = True
+p_pas_de_bobinage = 0.25
 
-radius = 8
+
+radius = 10
 
 
 s_cond_width      = 4.2     # radial build per layer
 s_cond_thickness  = 7.2    # axial conductor thickness
 s_cond_insul_thickness = 0.25
 s_conduc_circular = False
-
+s_pas_de_bobinage = 0.25
+ 
 primary_n_turns_total   = 17
 primary_n_layers        = 1
 primary_turns_per_layer = 17
 p_flyback  =False
+primary_2nd_column_reverse = False   # reverse the primary turns on the 2nd column
 
 secondary_n_turns_total   = 43
 secondary_n_layers        = 1
 secondary_turns_per_layer = 43
 s_flyback  =False
+secondary_2nd_column_reverse = False   # reverse the secondary turns on the 2nd column
+scnd_column_consideration = False   # take the winding of the 2nd column into account
 
 p_layer_insulation = 1
-s_layer_insulation = 1
+s_layer_insulation = 0
 prim_secondary_gap = 11
 
 # ----- DISTANCES -----
@@ -116,7 +122,7 @@ MATERIALS = {
         #                       gaps between round strands (~0.6-0.8 typical
         #                       for round strands, unless already baked into
         #                       p_cond_width/p_cond_thickness above).
-        "litz": {"strand_diameter_m": 0.2e-3, "n_strands": 5350, "fill_factor": 0.46},
+        "litz": {"strand_diameter_m": 0.1e-3, "n_strands": 5350, "fill_factor": 0.46},
     },
     "rings": {
         "pattern": "rings.*",
@@ -200,7 +206,7 @@ MATERIALS = {
         "ngsolve": {"sigma": 0.0, "eps_r": 2.1, "mu_r": 1.0},
     },
     "primary_secondary_insulation": {
-        "pattern": "primary_secondary_insulation",
+        "pattern": "primary_secondary_insulation[0-9]*",  # also primary_secondary_insulation1 (2nd column)
         "aedt": "teflon_based",
         "ngsolve": {"sigma": 0.0, "eps_r": 1.2, "mu_r": 1.0},
     },
@@ -219,3 +225,37 @@ MATERIALS = {
         "ngsolve": {"sigma": 0.0, "eps_r": 1.0, "mu_r": 1.0},
     },
 }
+
+# ======================================================================
+# Project overlay -- keep this block LAST in the file
+# ======================================================================
+# Every script here reaches these settings through a plain `import config`.
+# To let simulation_ui.py's selected project supply its own values without
+# touching any of those import sites, this block re-executes the selected
+# project's own config/config.py over this module's namespace.
+#
+# Why exec-and-merge rather than putting the project dir on sys.path: a
+# script run as `python simulation_ngsolve.py` gets its OWN directory as
+# sys.path[0], which takes precedence over PYTHONPATH -- so this repo's
+# config.py would always win over the project's and the override would
+# silently do nothing.
+#
+# The project's config.py is a COPY of this file, so it carries this block
+# too; _TMF_IN_OVERLAY is what stops it recursing. The exec runs against a
+# copy of globals() with that flag pre-set, then only public names are
+# merged back, so the flag and the machinery below never leak into config.
+if not globals().get("_TMF_IN_OVERLAY", False):
+    import os as _os
+
+    _tmf_project = _os.environ.get("TMF_PROJECT_DIR", "").strip()
+    if _tmf_project:
+        _tmf_config = _os.path.join(_tmf_project, "config", "config.py")
+        if (_os.path.isfile(_tmf_config)
+                and _os.path.abspath(_tmf_config) != _os.path.abspath(__file__)):
+            with open(_tmf_config, "r", encoding="utf-8") as _f:
+                _tmf_src = _f.read()
+            _tmf_ns = dict(globals())
+            _tmf_ns["_TMF_IN_OVERLAY"] = True
+            exec(compile(_tmf_src, _tmf_config, "exec"), _tmf_ns)
+            globals().update({_k: _v for _k, _v in _tmf_ns.items()
+                              if not _k.startswith("_")})
