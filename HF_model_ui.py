@@ -722,8 +722,24 @@ class HFModelFrame(ttk.Frame):
             del self.voltage_pairs[i]
         self._replot_time_domain()
 
+    def _turn_trace(self, v_time, vg_time, winding, turn):
+        """One turn's voltage over time. With vg_time (floating load) the last
+        turn of a winding is its solved terminal potential; with None it is the
+        model's 0V reference."""
+        if vg_time is None:
+            return swf.get_turn_voltage(v_time, winding, turn, self.N1, self.N2)
+        return swf.get_turn_voltage_with_terminals(v_time, vg_time, winding, turn,
+                                                   self.N1, self.N2)
+
+    def _turn_phasors(self, v_freq, vg_freq, winding, turn):
+        """_turn_trace() for per-frequency phasors."""
+        if vg_freq is None:
+            return swf.get_turn_voltage_freq(v_freq, winding, turn, self.N1, self.N2)
+        return swf.get_turn_voltage_freq_with_terminals(v_freq, vg_freq, winding, turn,
+                                                        self.N1, self.N2)
+
     def _export_voltages_at_time(self, v_time, t, N1, N2, A, T, tr, num_harm, exc_nodes,
-                                 t_export, lv_phase_shift_deg=0.0, status=None):
+                                 t_export, lv_phase_shift_deg=0.0, status=None, vg_time=None):
         """Writes every ring's ACTUAL voltage at ONE instant t_export to
         HF_VOLTAGES_PATH, keyed by the STEP file's own ring SOLID names
         (ringp1.., rings1..) so femm/sim_electrostatic.py can apply them
@@ -749,7 +765,11 @@ class HFModelFrame(ttk.Frame):
 
         exc_nodes entries are recorded by their NORM (JSON cannot carry a
         complex number at all), with the LV/HV shift kept alongside as
-        lv_phase_shift_deg so those norms stay interpretable."""
+        lv_phase_shift_deg so those norms stay interpretable.
+
+        vg_time: the (4, n) terminal voltages of a FLOATING-load run, so each
+        winding's last ring is exported at its real potential; None (every
+        other run) keeps it at the 0V reference."""
         t_export_clamped = min(max(t_export, float(t[0])), float(t[-1]))
         idx = int(np.argmin(np.abs(t - t_export_clamped)))
         t_actual = float(t[idx])
@@ -757,7 +777,7 @@ class HFModelFrame(ttk.Frame):
         voltages = {}
         for winding, count, prefix in (("primary", N1, "ringp"), ("secondary", N2, "rings")):
             for turn in range(1, count + 1):
-                trace = swf.get_turn_voltage(v_time, winding, turn, N1, N2)
+                trace = self._turn_trace(v_time, vg_time, winding, turn)
                 voltages[f"{prefix}{turn}"] = float(trace[idx])
         self.last_export_voltages = voltages
 
@@ -1289,6 +1309,9 @@ class HFModelFrame(ttk.Frame):
         t = res["t"]
         driven, case = res["driven"], res["case"]
         vg_time = res["vg_time"]
+        # Floating load: the last turn sits at its solved terminal potential.
+        # Grounded load: the last turn is the 0V reference.
+        vg_ref = vg_time if case == "A" else None
 
         sel = list(self.tl_current_list.curselection())
         show_spec = self.tl_show_spec.get() and "vg_freq" in res
@@ -1328,8 +1351,8 @@ class HFModelFrame(ttk.Frame):
         for a, b in self.tl_pairs:
             wa, ta = parse_turn_label(a)
             wb, tb = parse_turn_label(b)
-            va = swf.get_turn_voltage(res["v_time"], wa, ta, self.N1, self.N2)
-            vb = swf.get_turn_voltage(res["v_time"], wb, tb, self.N1, self.N2)
+            va = self._turn_trace(res["v_time"], vg_ref, wa, ta)
+            vb = self._turn_trace(res["v_time"], vg_ref, wb, tb)
             axes[ax_i].plot(t, va - vb, color="blue")
             axes[ax_i].set_title(f"V({a}) - V({b})", fontsize=9)
             axes[ax_i].set_ylabel("V")
@@ -1400,7 +1423,8 @@ class HFModelFrame(ttk.Frame):
             self._export_voltages_at_time(
                 res["v_time"], res["t"], self.N1, self.N2, res["A"], res["T"],
                 (res["tr"], res["tr"]), (res["nh"], res["nh"]), nodes,
-                self.tl_export_time.get(), 0.0, status=self.tl_status)
+                self.tl_export_time.get(), 0.0, status=self.tl_status,
+                vg_time=res["vg_time"] if res["case"] == "A" else None)
         except Exception as exc:
             messagebox.showerror("Error", str(exc))
 
@@ -1469,6 +1493,9 @@ class HFModelFrame(ttk.Frame):
                 freqs, amps, hv1, hv2, self.fl_driven.get(), self.fl_case.get(),
                 self.fl_rl.get(), self.fl_ll.get(), self.fl_cl.get())
 
+            # Same rule as the time tab: real last-turn potential when floating,
+            # 0V reference when grounded.
+            vg_ref = vg_f if self.fl_case.get() == "A" else None
             vg_arr = np.array(vg_f)
             i_arr = np.array(i_f)
             # The APPLIED source, on whichever winding is driven: the voltage
@@ -1499,13 +1526,13 @@ class HFModelFrame(ttk.Frame):
                 wb, tb = parse_turn_label(self.fl_ratio_b.get())
                 plots.append((f"Transformation ratio  V({self.fl_ratio_a.get()}) / "
                               f"V({self.fl_ratio_b.get()})",
-                              swf.get_turn_voltage_freq(v_f, wa, ta, self.N1, self.N2),
-                              swf.get_turn_voltage_freq(v_f, wb, tb, self.N1, self.N2)))
+                              self._turn_phasors(v_f, vg_ref, wa, ta),
+                              self._turn_phasors(v_f, vg_ref, wb, tb)))
             if self.fl_show_amp.get():
                 wa, ta = parse_turn_label(self.fl_amp_a.get())
                 wb, tb = parse_turn_label(self.fl_amp_b.get())
-                va = swf.get_turn_voltage_freq(v_f, wa, ta, self.N1, self.N2)
-                vb = swf.get_turn_voltage_freq(v_f, wb, tb, self.N1, self.N2)
+                va = self._turn_phasors(v_f, vg_ref, wa, ta)
+                vb = self._turn_phasors(v_f, vg_ref, wb, tb)
                 plots.append((f"Amplification factor  (V({self.fl_amp_a.get()})-"
                               f"V({self.fl_amp_b.get()})) / {vref_name}", va - vb, vref))
             if not plots:

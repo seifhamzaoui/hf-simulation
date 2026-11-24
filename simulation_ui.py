@@ -3,13 +3,9 @@ Master Tkinter application tying together every stage of this project's
 workflow into one multi-screen UI, so none of it requires hand-editing a
 script or retyping CLI prompts for every experiment:
 
-  - Config Editor      : edit config.py's VALUES through a form (numbers,
-                          booleans, strings) -- never its code. Each field
-                          is written back into the exact character span
-                          its literal occupies in the source, so every
-                          comment and everything not being edited is
-                          preserved byte-for-byte (see ConfigField/
-                          parse_config_fields below).
+  - Config Editor      : edit config.json's values through a form (numbers,
+                          booleans, strings); config.py loads that file for
+                          every script.
   - Geometry Builder    : launch transformer_geometry.py / _rectangular.py
                           to (re)build the STEP/DXF geometry from
                           config.py's current parameters.
@@ -40,7 +36,6 @@ at a time.
 import ast
 import csv
 import importlib
-import io
 import json
 import os
 import queue
@@ -53,7 +48,6 @@ import zipfile
 import webbrowser
 import numpy as np
 import tkinter as tk
-import tokenize
 from tkinter import filedialog, messagebox, ttk
 
 import config
@@ -77,7 +71,7 @@ def _fmt_pair(v):
 def config_path():
     """Resolved on every call rather than frozen into a constant: the
     selected project (see project_paths) can change while the app runs,
-    and the Config Editor must then edit the NEW project's config.py."""
+    and the Config Editor must then edit the NEW project's config.json."""
     return pp.config_file()
 
 CPU_STAGES = [
@@ -298,58 +292,22 @@ class ProcessRunnerPanel(ttk.LabelFrame):
 
 
 # ======================================================================
-# Config Editor screen -- values only, never the surrounding code
+# Config Editor screen -- edits config.json
 # ======================================================================
-# config.py's MATERIALS dict and nearly every numeric parameter carry
-# extensive inline comments recording *why* each value is set the way it
-# is (validation notes, placeholders-to-edit warnings, physical
-# justifications). The editor below never touches that: it parses
-# config.py's AST to find each editable literal's exact character span in
-# the source, renders one widget per literal, and on save replaces ONLY
-# those spans -- byte-for-byte identical everywhere else, comments
-# included, no matter what gets edited.
-
-_SECTION_HEADER_RE = re.compile(r'^#\s*-{3,}.*-{3,}\s*$')
-
-
-def _build_line_offsets(source):
-    """offsets[i] = absolute character offset of the start of line i+1
-    (ast reports 1-indexed line numbers, 0-indexed columns)."""
-    offsets = [0]
-    for line in source.splitlines(keepends=True):
-        offsets.append(offsets[-1] + len(line))
-    return offsets
-
-
-def _section_headers_by_line(source):
-    """Maps each line number to the nearest preceding '# --- WORD ---'
-    header comment's WORD, so General fields can be grouped the same way
-    config.py already visually groups itself -- uses tokenize (not the
-    AST, which discards comments) to find them."""
-    mapping = {}
-    current = "General"
-    try:
-        for tok in tokenize.generate_tokens(io.StringIO(source).readline):
-            if tok.type == tokenize.COMMENT and _SECTION_HEADER_RE.match(tok.string.strip()):
-                current = tok.string.strip().lstrip("#").strip().strip("-").strip() or current
-            mapping[tok.start[0]] = current
-    except (tokenize.TokenizeError, IndentationError, SyntaxError):
-        pass
-    return mapping
-
-
 class ConfigField:
-    """One editable literal in config.py: a label to show, a Tk variable
-    to edit it with, and the exact (start,end) absolute character span
-    its value occupies in the source -- everything needed to both render
-    a widget and write the edit back precisely."""
+    """One editable value of config.json: a label to show, a Tk variable to
+    edit it with, and its path (tuple of keys) in the file."""
 
-    def __init__(self, label, kind, start, end, value):
+    def __init__(self, label, kind, path, value):
         self.label = label
         self.kind = kind  # "bool" | "number" | "string"
-        self.start = start
-        self.end = end
-        self.var = tk.BooleanVar(value=value) if kind == "bool" else tk.StringVar(value=value)
+        self.path = path
+        shown = json.dumps(value) if kind == "number" else value
+        self.var = tk.BooleanVar(value=shown) if kind == "bool" else tk.StringVar(value=shown)
+        self._shown = shown
+
+    def changed(self):
+        return self.var.get() != self._shown
 
     def validate(self):
         if self.kind == "number":
@@ -358,115 +316,81 @@ class ConfigField:
                 value = ast.literal_eval(text)
             except Exception:
                 return f"{self.label}: {text!r} is not a valid number"
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value):
                 return f"{self.label}: {text!r} is not a number"
         return None
 
-    def replacement_text(self):
-        if self.kind == "bool":
-            return "True" if self.var.get() else "False"
-        if self.kind == "string":
-            return repr(self.var.get())
-        return self.var.get().strip()  # number: written back verbatim, already validated
+    def value(self):
+        if self.kind == "number":
+            return ast.literal_eval(self.var.get().strip())
+        return self.var.get()
 
 
-def _field_from_constant(label, value_node, source, offsets):
-    if not isinstance(value_node, ast.Constant):
-        return None  # not a plain literal (e.g. a list comprehension) -- not editable here
-    start = offsets[value_node.lineno - 1] + value_node.col_offset
-    end = offsets[value_node.end_lineno - 1] + value_node.end_col_offset
-    raw = value_node.value
-    if isinstance(raw, bool):
-        return ConfigField(label, "bool", start, end, raw)
-    if isinstance(raw, (int, float)):
-        return ConfigField(label, "number", start, end, source[start:end])  # keep original formatting (e.g. "5.8e7")
-    if isinstance(raw, str):
-        return ConfigField(label, "string", start, end, raw)
-    return None  # None/bytes/etc. -- not a value this form edits
+def _field_for(label, path, value):
+    if isinstance(value, bool):
+        return ConfigField(label, "bool", path, value)
+    if isinstance(value, (int, float)):
+        return ConfigField(label, "number", path, value)
+    if isinstance(value, str):
+        return ConfigField(label, "string", path, value)
+    return None  # null / list -- not a value this form edits
 
 
-def _dict_value(dict_node, key):
-    for k_node, v_node in zip(dict_node.keys, dict_node.values):
-        if isinstance(k_node, ast.Constant) and k_node.value == key:
-            return v_node
-    return None
-
-
-def _parse_materials(dict_node, source, offsets):
-    """MATERIALS = {"ringp": {"ngsolve": {...}, "litz": {...}}, "Core":
-    {"ngsolve": {...}, "ac": {...}}, ...} -- only the numeric/bool/string
-    leaves inside each material's "ngsolve"/"litz"/"ac" sub-dicts are
-    exposed (pattern/aedt are code-level identifiers matched elsewhere in
-    the codebase, not physical values to tune here)."""
-    materials = {}
-    for key_node, val_node in zip(dict_node.keys, dict_node.values):
-        if not isinstance(key_node, ast.Constant) or not isinstance(val_node, ast.Dict):
+def parse_config_fields(data):
+    """Returns (general_fields, material_fields) of a config.json's content:
+      general_fields  : list of (section_title, ConfigField).
+      material_fields : {material_name: [ConfigField, ...]} from MATERIALS --
+                         only the leaves of each material's "ngsolve"/"litz"/
+                         "ac" sub-dicts (pattern/aedt are identifiers matched
+                         elsewhere in the code, not physical values to tune)."""
+    general_fields, material_fields = [], {}
+    for section, content in data.items():
+        if section == "MATERIALS":
+            for mat, props in content.items():
+                fields = [_field_for(f"{sub}.{key}", (section, mat, sub, key), value)
+                          for sub in ("ngsolve", "litz", "ac") for key, value in props.get(sub, {}).items()]
+                fields = [f for f in fields if f]
+                if fields:
+                    material_fields[mat] = fields
             continue
-        fields = []
-        for sub_key in ("ngsolve", "litz", "ac"):
-            sub_dict = _dict_value(val_node, sub_key)
-            if not isinstance(sub_dict, ast.Dict):
-                continue
-            for k_node, v_node in zip(sub_dict.keys, sub_dict.values):
-                if isinstance(k_node, ast.Constant):
-                    field = _field_from_constant(f"{sub_key}.{k_node.value}", v_node, source, offsets)
-                    if field:
-                        fields.append(field)
-        if fields:
-            materials[key_node.value] = fields
-    return materials
-
-
-def parse_config_fields(source):
-    """Returns (general_fields, material_fields):
-      general_fields  : list of (section_title, ConfigField) for every
-                         top-level `name = <literal>` assignment.
-      material_fields : {material_name: [ConfigField, ...]} from MATERIALS.
-    Anything that isn't a plain literal (MATERIALS' own dict structure,
-    sim_frequencies' list comprehension, etc.) is either handled
-    specially (MATERIALS) or simply not editable through this form."""
-    tree = ast.parse(source, config_path())
-    offsets = _build_line_offsets(source)
-    section_for_line = _section_headers_by_line(source)
-
-    general_fields = []
-    material_fields = {}
-    current_section = "General"
-    for node in tree.body:
-        if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
-            continue
-        name = node.targets[0].id
-        current_section = section_for_line.get(node.lineno, current_section)
-        if name == "MATERIALS" and isinstance(node.value, ast.Dict):
-            material_fields = _parse_materials(node.value, source, offsets)
-            continue
-        field = _field_from_constant(name, node.value, source, offsets)
-        if field:
-            general_fields.append((current_section, field))
+        for name, value in content.items():
+            field = _field_for(name, (section, name), value)
+            if field:
+                general_fields.append((section, field))
     return general_fields, material_fields
 
 
-def apply_fields(source, fields):
-    """Applies every field's replacement_text() to its own span, working
-    from the END of the file backwards so earlier spans' offsets stay
-    valid as later edits shift the text around them."""
-    buf = source
-    for field in sorted(fields, key=lambda f: f.start, reverse=True):
-        buf = buf[:field.start] + field.replacement_text() + buf[field.end:]
-    return buf
+def apply_fields(data, fields):
+    """Writes every CHANGED field into data (a config.json's content)."""
+    for field in fields:
+        if field.changed():
+            node = data
+            for key in field.path[:-1]:
+                node = node.setdefault(key, {})
+            node[field.path[-1]] = field.value()
+    return data
+
+
+def dump_config(value, depth=0):
+    """config.json's text: one parameter per line, innermost dicts and lists
+    kept on one line."""
+    nested = isinstance(value, dict) and (
+        depth <= 1 or any(isinstance(v, (dict, list)) for v in value.values()))
+    if not nested:
+        return json.dumps(value, ensure_ascii=False)
+    pad = "    " * (depth + 1)
+    lines = [f"{pad}{json.dumps(k, ensure_ascii=False)}: {dump_config(v, depth + 1)}" for k, v in value.items()]
+    return "{\n" + ",\n".join(lines) + "\n" + "    " * depth + "}"
 
 
 class ConfigEditorFrame(ttk.Frame):
-    """Value-only form editor for config.py -- see the module comment
-    above this class for how it avoids touching anything but the literal
-    values themselves. Save validates every edited value (numbers must
-    still parse as numbers) and re-compiles the resulting source before
-    writing, and keeps a config.py.bak backup of whatever was on disk."""
+    """Form editor for config.json (the selected project's, or the repo's).
+    Save validates every value, then writes only the fields that changed into
+    the file as it is on disk at that moment, and keeps a .bak of it."""
 
     def __init__(self, master, on_config_reloaded=None):
         super().__init__(master)
         self.on_config_reloaded = on_config_reloaded
-        self.source = ""
         self.general_fields = []
         self.material_fields = {}
 
@@ -492,10 +416,18 @@ class ConfigEditorFrame(ttk.Frame):
 
         self.reload_from_disk()
 
-    def reload_from_disk(self):
+    @staticmethod
+    def _read():
         with open(config_path(), "r", encoding="utf-8") as f:
-            self.source = f.read()
-        self.general_fields, self.material_fields = parse_config_fields(self.source)
+            return json.load(f)
+
+    def reload_from_disk(self):
+        try:
+            data = self._read()
+        except (OSError, ValueError) as exc:
+            self.status_var.set(f"Could not read {config_path()}: {exc}")
+            return
+        self.general_fields, self.material_fields = parse_config_fields(data)
         self._build_form()
         self.status_var.set(f"Loaded {os.path.basename(config_path())}")
 
@@ -525,8 +457,8 @@ class ConfigEditorFrame(ttk.Frame):
 
         ttk.Label(
             self.form, foreground="#666", wraplength=700, justify="left",
-            text="Note: sim_frequencies (a computed list) and any other non-literal "
-                 "expression aren't shown here -- this form only edits plain values.",
+            text="Note: sim_frequencies (a list) isn't shown here -- edit it directly "
+                 "in config.json.",
         ).pack(anchor="w", padx=8, pady=(4, 10))
 
     def _render_fields(self, parent, fields):
@@ -550,25 +482,17 @@ class ConfigEditorFrame(ttk.Frame):
             messagebox.showerror("Invalid value(s)", "\n".join(errors))
             return False
 
-        new_source = apply_fields(self.source, fields)
         try:
-            compile(new_source, config_path(), "exec")
-        except SyntaxError as exc:
-            messagebox.showerror("Syntax error", f"Resulting config.py would not be valid, NOT saved:\n{exc}")
-            return False
-
-        backup_path = config_path() + ".bak"
-        try:
+            data = apply_fields(self._read(), fields)
+            text = dump_config(data) + "\n"
+            backup_path = config_path() + ".bak"
             shutil.copy2(config_path(), backup_path)
-        except Exception:
-            pass
-        with open(config_path(), "w", encoding="utf-8") as f:
-            f.write(new_source)
-        self.source = new_source
-        # Every field's (start, end) span refers to the OLD text: re-parse, or a
-        # second Save would write at stale positions ("Falsee", 11 -> 111) as soon
-        # as one value changed length.
-        self.general_fields, self.material_fields = parse_config_fields(self.source)
+            with open(config_path(), "w", encoding="utf-8") as f:
+                f.write(text)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Could not save", f"{config_path()}:\n{exc}")
+            return False
+        self.general_fields, self.material_fields = parse_config_fields(data)
         self._build_form()
         self.status_var.set(f"Saved (backup: {os.path.basename(backup_path)})")
         return True
@@ -1553,12 +1477,12 @@ class ColabTab(ttk.Frame):
         project keeps them in geometry/ and config/, a flat repo keeps them side
         by side, and this handles both without asking which layout it is.
 
-        Only *.step and config.py: the notebook inlines its own simulation code,
+        Only *.step and config.json: the notebook inlines its own simulation code,
         so shipping .py sources would just risk Colab importing a stale copy."""
         found = {}
         for root, _dirs, names in os.walk(folder):
             for n in names:
-                if n.lower().endswith(".step") or n == "config.py":
+                if n.lower().endswith(".step") or n == "config.json":
                     found.setdefault(n, os.path.join(root, n))
         return found
 
@@ -1567,7 +1491,7 @@ class ColabTab(ttk.Frame):
             return "Pick a folder to bundle."
         found = self._collect(folder)
         if not found:
-            return f"No .step or config.py found under {folder}"
+            return f"No .step or config.json found under {folder}"
         total = sum(os.path.getsize(p) for p in found.values()) / 1e6
         return (f"{len(found)} file(s) to bundle ({total:.1f} MB): "
                 f"{', '.join(sorted(found))}")
@@ -1576,20 +1500,27 @@ class ColabTab(ttk.Frame):
         """Zips those files FLAT (no directory prefixes) next to the notebook.
         Flat because the notebook searches recursively for *.step and config.py
         after unpacking -- keeping the tree would still work, but a flat archive
-        makes it obvious at a glance what Colab is about to receive."""
+        makes it obvious at a glance what Colab is about to receive.
+
+        The notebooks import a config.py: the archive holds one generated from
+        config.json (inside the archive only)."""
         folder = self.src_var.get()
         found = self._collect(folder)
         if not found:
             messagebox.showerror("Nothing to bundle",
-                                 f"No .step or config.py found under\n{folder}")
+                                 f"No .step or config.json found under\n{folder}")
             return
         label = os.path.basename(os.path.normpath(folder)) or "project"
         out = os.path.join(PROJECT_DIR, f"colab_upload_{label}.zip")
         try:
             with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
                 for name, path in sorted(found.items()):
-                    z.write(path, arcname=name)
-        except OSError as exc:
+                    if name == "config.json":
+                        values = config._load(path)
+                        z.writestr("config.py", "".join(f"{k} = {v!r}\n" for k, v in values.items()))
+                    else:
+                        z.write(path, arcname=name)
+        except (OSError, ValueError) as exc:
             messagebox.showerror("Could not write bundle", str(exc))
             return
         size = os.path.getsize(out) / 1e6
@@ -2623,7 +2554,7 @@ class ProjectBar(ttk.LabelFrame):
         root = pp.root()
         self.path_var.set(root or "(none -- using this repo's own files)")
         if root is None:
-            self.status_var.set("config.py, *.step/.dxf, ./ngsolve matrices and ./femm "
+            self.status_var.set("config.json, *.step/.dxf, ./ngsolve matrices and ./femm "
                                 "are read straight from the repo folder.")
             return
         present, missing = [], []
@@ -2665,9 +2596,9 @@ class ProjectBar(ttk.LabelFrame):
             json.dump({"name": os.path.basename(path.rstrip("/\\")),
                         "layout": "role-based-v1",
                         "created_from": "simulation_ui.py ProjectBar"}, f, indent=1)
-        # A project with no config.py of its own would silently fall back to
+        # A project with no config.json of its own would silently fall back to
         # the repo's, so seed it from whatever is in effect right now.
-        target = os.path.join(path, pp.CONFIG_SUBDIR, "config.py")
+        target = os.path.join(path, pp.CONFIG_SUBDIR, "config.json")
         if not os.path.exists(target):
             shutil.copy2(pp.config_file(), target)
 
@@ -2780,7 +2711,7 @@ class MasterApp(tk.Tk):
         except Exception as exc:
             messagebox.showerror(
                 "Project config error",
-                f"Could not load this project's config.py:\n{exc}\n\n"
+                f"Could not load this project's config.json:\n{exc}\n\n"
                 "Screens were left on the previous project.")
             return
         importlib.reload(hf_ui)  # picks up the new MATRIX_DIR / HF_VOLTAGES_PATH

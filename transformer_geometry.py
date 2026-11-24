@@ -205,7 +205,7 @@ max_r_outer = r_outer+s_cond_insul_thickness
 
 offset = 2*max_r_outer + bobine_spacing
 
-if True :
+if scnd_column_consideration :
     for i in range(0,primary_n_layers):
         actual_Layer = []
         actual_ins_layer = []
@@ -230,7 +230,7 @@ if True :
                 r_inner = r_inner #- i*3*p_cond_insul_thickness # entre-enroulement
                 r_outer = r_inner + p_cond_thickness
                 if i % 2 == 1 and i > 0: 
-                    center = Pnt(col_width/2,col_width + gap_winding_yoke + j*(p_cond_width+ 2*p_cond_insul_thickness )+ p_pas_de_bobinage*pas_de_bobinage(primary_turns_per_layer,j)  + p_cond_width/2 + p_cond_insul_thickness + ((hight2 - hight1)/2 if hight1 <= hight2 else 0),-col_depth/2 )
+                    center = Pnt(col_width/2 +offset,col_width + gap_winding_yoke + j*(p_cond_width+ 2*p_cond_insul_thickness )+ p_pas_de_bobinage*pas_de_bobinage(primary_turns_per_layer,j)  + p_cond_width/2 + p_cond_insul_thickness + ((hight2 - hight1)/2 if hight1 <= hight2 else 0),-col_depth/2 )
             
 
             outer = Cylinder(center, Y, r_outer, h=p_cond_width)
@@ -250,7 +250,7 @@ if True :
             center_ins = Pnt(col_width/2 + offset,col_width + gap_winding_yoke-p_cond_insul_thickness + j*(p_cond_width+ 2*p_cond_insul_thickness ) +p_pas_de_bobinage* pas_de_bobinage(primary_turns_per_layer,j) + ((hight2 - hight1)/2 if hight1 <= hight2 else 0),-col_depth/2 )
 
             if p_conduc_circular and p_layer_insulation == 0 and i % 2 == 1 and i > 0:
-                        center_ins = Pnt(col_width/2,col_width + gap_winding_yoke-p_cond_insul_thickness + j*(p_cond_width+ 2*p_cond_insul_thickness ) + p_pas_de_bobinage*pas_de_bobinage(primary_turns_per_layer,j) +p_cond_width/2 + p_cond_insul_thickness + ((hight2 - hight1)/2 if hight1 <= hight2 else 0),-col_depth/2 )
+                        center_ins = Pnt(col_width/2 + offset,col_width + gap_winding_yoke-p_cond_insul_thickness + j*(p_cond_width+ 2*p_cond_insul_thickness ) + p_pas_de_bobinage*pas_de_bobinage(primary_turns_per_layer,j) +p_cond_width/2 + p_cond_insul_thickness + ((hight2 - hight1)/2 if hight1 <= hight2 else 0),-col_depth/2 )
             
             outer = Cylinder(center_ins, Y, r_inner + p_cond_thickness + p_cond_insul_thickness , h=(p_cond_width+ 2*p_cond_insul_thickness))
             inner = Cylinder(center_ins, Y, r_inner - p_cond_insul_thickness , h=(p_cond_width+ 2*p_cond_insul_thickness))
@@ -307,7 +307,7 @@ if True :
                 r_inner = r_inner #- i*2*s_cond_insul_thickness # entre-enroulement
                 r_outer = r_inner + s_cond_thickness
                 if i % 2 == 1 and i > 0: 
-                    center = Pnt(col_width/2,col_width + gap_winding_yoke + j*(s_cond_width+ 2*s_cond_insul_thickness ) + s_pas_de_bobinage*pas_de_bobinage(secondary_turns_per_layer,j) +s_cond_width/2 + s_cond_insul_thickness + ((hight1 - hight2)/2 if hight2 <= hight1 else 0),-col_depth/2 )
+                    center = Pnt(col_width/2 + offset,col_width + gap_winding_yoke + j*(s_cond_width+ 2*s_cond_insul_thickness ) + s_pas_de_bobinage*pas_de_bobinage(secondary_turns_per_layer,j) +s_cond_width/2 + s_cond_insul_thickness + ((hight1 - hight2)/2 if hight2 <= hight1 else 0),-col_depth/2 )
 
             outer = Cylinder(center, Y, r_outer, h=s_cond_width)
             inner = Cylinder(center, Y, r_inner, h=s_cond_width)
@@ -323,7 +323,7 @@ if True :
             center_ins = Pnt(col_width/2 + offset,col_width + gap_winding_yoke-s_cond_insul_thickness + j*(s_cond_width+ 2*s_cond_insul_thickness )+ s_pas_de_bobinage*pas_de_bobinage(secondary_turns_per_layer,j) + ((hight1 - hight2)/2 if hight2 <= hight1 else 0),-col_depth/2 )
 
             if s_conduc_circular and s_layer_insulation == 0 and i % 2 == 1 and i>0:
-                        center_ins = Pnt(col_width/2,col_width + gap_winding_yoke-s_cond_insul_thickness + j*(s_cond_width+ 2*s_cond_insul_thickness )+ s_pas_de_bobinage*pas_de_bobinage(secondary_turns_per_layer,j) +s_cond_width/2 + s_cond_insul_thickness + ((hight1 - hight2)/2 if hight2 <= hight1 else 0),-col_depth/2 )
+                        center_ins = Pnt(col_width/2 + offset,col_width + gap_winding_yoke-s_cond_insul_thickness + j*(s_cond_width+ 2*s_cond_insul_thickness )+ s_pas_de_bobinage*pas_de_bobinage(secondary_turns_per_layer,j) +s_cond_width/2 + s_cond_insul_thickness + ((hight1 - hight2)/2 if hight2 <= hight1 else 0),-col_depth/2 )
             
             inner = Cylinder(center_ins, Y, r_inner - s_cond_insul_thickness , h=(s_cond_width+ 2*s_cond_insul_thickness))
             outer = Cylinder(center_ins, Y, r_inner + s_cond_thickness + s_cond_insul_thickness , h=(s_cond_width+ 2*s_cond_insul_thickness))
@@ -426,7 +426,7 @@ for ring in secondary_rings :
 # flyback winding -------------------------------------------
 
 
-geo = Compound([*secondary_rings,*primary_rings,core,*p_insulators,*s_insulators,*p_layer_insulators,*s_layer_insulators,primary_secondary_insulation,primary_secondary_insulation1,entrefers_list]) - slicer - slicer2
+geo = Compound([*secondary_rings,*primary_rings,core,*p_insulators,*s_insulators,*p_layer_insulators,*s_layer_insulators,primary_secondary_insulation,*([primary_secondary_insulation1] if scnd_column_consideration else []),entrefers_list]) - slicer - slicer2
 
 wp = WorkPlane(Axes(Pnt(max_r_outer, col_width+hight/2, -col_depth/2+2),Z, X))
 cut_face = wp.RectangleC(3*col_width+hight, 3*col_width + 2*max_r_outer + 2*bobine_spacing).Face() 
@@ -442,7 +442,7 @@ print(len(primary_rings[0].faces))
 geo = OCCGeometry(geo)
 geo.shape.WriteStep(pp.ensure_dir(pp.geometry_file("transformer_model.step")))
 Draw(geo,)
-geo = Compound([*secondary_rings,*primary_rings,core,*p_insulators,*s_insulators,*p_layer_insulators,*s_layer_insulators,primary_secondary_insulation,primary_secondary_insulation1,entrefers_list])
+geo = Compound([*secondary_rings,*primary_rings,core,*p_insulators,*s_insulators,*p_layer_insulators,*s_layer_insulators,primary_secondary_insulation,*([primary_secondary_insulation1] if scnd_column_consideration else []),entrefers_list])
 geo = OCCGeometry(geo)
 geo.shape.WriteStep(pp.ensure_dir(pp.geometry_file("transformer_model_closed.step")))
 print('step created')

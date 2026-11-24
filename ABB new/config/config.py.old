@@ -23,17 +23,17 @@ s_conduc_circular = False
 s_pas_de_bobinage = 0.0
 
 primary_n_turns_total   = 17
-primary_n_layers        = 3
+primary_n_layers        = 1
 primary_turns_per_layer = 17
 p_flyback  =False
 primary_2nd_column_reverse = False   # reverse the primary turns on the 2nd column
 
 secondary_n_turns_total   =43
-secondary_n_layers        =0
+secondary_n_layers        =1
 secondary_turns_per_layer =43
 s_flyback  =False
 secondary_2nd_column_reverse = False   # reverse the secondary turns on the 2nd column
-scnd_column_consideration = False   # take the winding of the 2nd column into account
+scnd_column_consideration = True   # take the winding of the 2nd column into account
 
 p_layer_insulation = 1
 s_layer_insulation = 1

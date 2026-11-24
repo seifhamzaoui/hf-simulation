@@ -6,7 +6,7 @@ Project layout (organized by what a file IS, not by which script made it):
 
     <project>/
       project.json                  marker + manifest -- identifies a project dir
-      config/config.py              this project's own settings
+      config/config.json            this project's own settings
       geometry/                     transformer_model.step, *_closed.step,
                                     2D_transformer_model.step, *.dxf
       matrices/                     cap_data.mat, DCR.mat, induc*.mat,
@@ -108,7 +108,7 @@ def ensure_dir(path):
 # ----------------------------------------------------------------------
 
 def config_file():
-    return _resolve(CONFIG_SUBDIR, "config.py", os.path.join(REPO_DIR, "config.py"))
+    return _resolve(CONFIG_SUBDIR, "config.json", os.path.join(REPO_DIR, "config.json"))
 
 
 def geometry_file(name):

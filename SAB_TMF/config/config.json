@@ -1,0 +1,106 @@
+{
+    "CORE": {
+        "col_width": 70,
+        "col_depth": 60,
+        "bobine_spacing": 10
+    },
+    "MANDREL": {
+        "mandrel_thickness": 20
+    },
+    "SECONDARY CONDUCTOR": {
+        "p_cond_width": 12.9,
+        "p_cond_thickness": 6.9,
+        "p_cond_insul_thickness": 0.25,
+        "p_conduc_circular": false,
+        "p_pas_de_bobinage": 0.25,
+        "radius": 10,
+        "s_cond_width": 2.1,
+        "s_cond_thickness": 1.2,
+        "s_cond_insul_thickness": 0.25,
+        "s_conduc_circular": false,
+        "s_pas_de_bobinage": 0.25,
+        "primary_n_turns_total": 17,
+        "primary_n_layers": 1,
+        "primary_turns_per_layer": 17,
+        "p_flyback": false,
+        "primary_2nd_column_reverse": false,
+        "secondary_n_turns_total": 172,
+        "secondary_n_layers": 2,
+        "secondary_turns_per_layer": 86,
+        "s_flyback": false,
+        "secondary_2nd_column_reverse": false,
+        "scnd_column_consideration": false,
+        "p_layer_insulation": 1,
+        "s_layer_insulation": 1,
+        "prim_secondary_gap": 11
+    },
+    "DISTANCES": {
+        "gap_winding_yoke": 10,
+        "gap_isulation_yoke": 10,
+        "entrefer": 0.5,
+        "nombre_entrefer": 1,
+        "DC_RESISTANCE_LITZ_AWARE": true,
+        "LITZ_RATIO_SAMPLE_COUNT_PRIMARY": 1,
+        "LITZ_RATIO_SAMPLE_COUNT_SECONDARY": 1,
+        "sim_frequencies": [1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0, 100000.0, 200000.0, 500000.0, 1000000.0, 2000000.0, 2500000.0, 4000000.0, 5000000.0, 6000000.0, 7000000.0, 8000000.0, 9000000.0, 10000000.0],
+        "sweep_active": false,
+        "min_freq_kHz": 1,
+        "max_freq_kHz": 500,
+        "number_of_point": 2
+    },
+    "MATERIALS": {
+        "ringp": {
+            "pattern": "ringp.*",
+            "aedt": "copper",
+            "ngsolve": {"sigma": 58000000.0, "eps_r": 1.0, "mu_r": 1.0},
+            "litz": {"strand_diameter_m": 0.0002, "n_strands": 5350, "fill_factor": 0.46}
+        },
+        "rings": {
+            "pattern": "rings.*",
+            "aedt": "copper",
+            "ngsolve": {"sigma": 58000000.0, "eps_r": 1.0, "mu_r": 1.0},
+            "litz": {"strand_diameter_m": 0.0002, "n_strands": 44, "fill_factor": 0.46}
+        },
+        "Core": {
+            "pattern": "Core",
+            "aedt": "ferrite",
+            "ngsolve": {"sigma": 0.01, "eps_r": 1.0, "mu_r": 30000.0},
+            "ac": {"sigma_ac": 800000.0, "lamination_thickness_m": 2e-05, "mu_r": 30000.0, "fill_factor": 0.75}
+        },
+        "pinsulator": {
+            "pattern": "pinsulator.*",
+            "aedt": "teflon_based",
+            "ngsolve": {"sigma": 0.0, "eps_r": 1.25, "mu_r": 1.0}
+        },
+        "sinsulator": {
+            "pattern": "sinsulator.*",
+            "aedt": "teflon_based",
+            "ngsolve": {"sigma": 0.0, "eps_r": 1.25, "mu_r": 1.0}
+        },
+        "p_layer insulator": {
+            "pattern": "p_layer insulator",
+            "aedt": "teflon_based",
+            "ngsolve": {"sigma": 0.0, "eps_r": 2.1, "mu_r": 1.0}
+        },
+        "s_layer insulator": {
+            "pattern": "s_layer insulator",
+            "aedt": "teflon_based",
+            "ngsolve": {"sigma": 0.0, "eps_r": 2.1, "mu_r": 1.0}
+        },
+        "primary_secondary_insulation": {
+            "pattern": "primary_secondary_insulation[0-9]*",
+            "aedt": "teflon_based",
+            "ngsolve": {"sigma": 0.0, "eps_r": 1.2, "mu_r": 1.0}
+        },
+        "entrefer": {
+            "pattern": "entrefer.*",
+            "aedt": "vacuum",
+            "ngsolve": {"sigma": 0.0, "eps_r": 1.0, "mu_r": 1.0}
+        },
+        "air": {
+            "pattern": null,
+            "aedt": "vacuum",
+            "ngsolve": {"sigma": 0.0, "eps_r": 1.0, "mu_r": 1.0}
+        }
+    }
+}
