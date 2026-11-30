@@ -18,6 +18,8 @@ script or retyping CLI prompts for every experiment:
                           traitement_inductance.py's series-equivalent
                           L_P/L_S, mutual, coupling and leakage read
                           straight off a saved induc.mat.
+  - Q3D Simulation      : launch simulation_Q3D.py (Ansys AEDT), whose
+                          matrices go to the project's matrices/q3d/.
   - HF Model            : the existing HF_model_ui.HFModelFrame (time-
                           domain waveforms and flat-spectrum transfer
                           functions).
@@ -52,10 +54,14 @@ from tkinter import filedialog, messagebox, ttk
 
 import config
 import project_paths as pp
+import operating_point
 import HF_model_ui as hf_ui
 import traitement_inductance
 import traitement_capacitance
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "thermal"))
+import thermal_ui  # noqa: E402  (thermal/ -- analytical + FEM thermal model)
+import lumped_inductance_ui  # noqa: E402  (reluctance-network inductance matrix)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 UI_SETTINGS_PATH = os.path.join(PROJECT_DIR, ".tmf_ui_settings.json")
 
@@ -383,6 +389,126 @@ def dump_config(value, depth=0):
     return "{\n" + ",\n".join(lines) + "\n" + "    " * depth + "}"
 
 
+class OperatingPointTable(ttk.LabelFrame):
+    """The OPERATING POINT section of config.json as a table: one row per
+    frequency, the first being the fundamental, with the voltage and the
+    current of each winding (see operating_point.py). Rows can be added and
+    removed; apply() writes the columns back as the section's lists."""
+
+    COLS = ((operating_point.KEY_F, "frequency (Hz)"),
+            (operating_point.KEYS[("V", "primary")], "V primary (V)"),
+            (operating_point.KEYS[("V", "secondary")], "V secondary (V)"),
+            (operating_point.KEYS[("I", "primary")], "I primary (A rms)"),
+            (operating_point.KEYS[("I", "secondary")], "I secondary (A rms)"))
+
+    def __init__(self, master, values):
+        super().__init__(master, text=operating_point.SECTION)
+        self._section = dict(values)
+        self._initial = self._rows_of(values)
+        self.rows = []          # [label widget, [StringVar x 5], [Entry x 5], ratio label]
+        self.table = ttk.Frame(self)
+        self.table.pack(anchor="w", padx=4, pady=(4, 2))
+        for c, (_, text) in enumerate(self.COLS):
+            ttk.Label(self.table, text=text).grid(row=0, column=c + 1, padx=4)
+        for row in self._initial or [[0.0] * len(self.COLS)]:
+            self._add_row(row)
+        buttons = ttk.Frame(self)
+        buttons.pack(anchor="w", padx=4, pady=2)
+        ttk.Button(buttons, text="Add a frequency", command=self._add_row).pack(side="left")
+        ttk.Button(buttons, text="Remove the last one", command=self._remove_row).pack(side="left", padx=4)
+        ttk.Label(self, foreground="#666", wraplength=700, justify="left", text=(
+            "First row = the fundamental (frequency 0 = operating point not set). Voltage of the "
+            "fundamental row = AMPLITUDE of the square voltage (+-V level); the voltages of the other "
+            "rows are kept but not used. Currents = RMS at each frequency. Used by the Thermal tab "
+            "(losses = sum of I_rms^2 Rac(f) over the rows, current densities, peak flux density "
+            "B = V / (4 N f Ae) and magnetizing current of the square voltage), the HF Model tab "
+            "(amplitude = the fundamental's square voltage, T = 1/f) and the FEMM tabs (voltages, "
+            "currents, frequency).")).pack(anchor="w", padx=4, pady=(2, 6))
+
+    def _rows_of(self, values):
+        cols = []
+        for key, _ in self.COLS:
+            v = values.get(key) or []
+            cols.append([float(x) for x in (v if isinstance(v, list) else [v])])
+        n = len(cols[0])
+        return [[col[i] if i < len(col) else 0.0 for col in cols] for i in range(n)]
+
+    def _add_row(self, values=None):
+        r = len(self.rows) + 1
+        values = values if values is not None else [0.0] * len(self.COLS)
+        label = ttk.Label(self.table, text="fundamental" if r == 1 else f"frequency {r}", width=14)
+        label.grid(row=r, column=0, sticky="w", padx=4, pady=1)
+        svars, entries = [], []
+        for c, v in enumerate(values):
+            sv = tk.StringVar(value=f"{v:g}")
+            e = ttk.Entry(self.table, textvariable=sv, width=13)
+            e.grid(row=r, column=c + 1, padx=4, pady=1)
+            svars.append(sv)
+            entries.append(e)
+        ratio = ttk.Label(self.table, foreground="#666", width=10)
+        ratio.grid(row=r, column=len(self.COLS) + 1, sticky="w", padx=4)
+        self.rows.append([label, svars, entries, ratio])
+        svars[0].trace_add("write", lambda *_: self._ratios())
+        self._ratios()
+
+    def _remove_row(self):
+        if len(self.rows) <= 1:
+            return
+        label, _, entries, ratio = self.rows.pop()
+        for w in [label, ratio] + entries:
+            w.destroy()
+        self._ratios()
+
+    def _ratios(self):
+        """f / f0 next to every row but the first."""
+        try:
+            f0 = float(self.rows[0][1][0].get())
+        except (ValueError, IndexError):
+            f0 = 0.0
+        for k, (_, svars, _, ratio) in enumerate(self.rows):
+            try:
+                f = float(svars[0].get())
+            except ValueError:
+                f = 0.0
+            ratio.config(text=f"= {f / f0:.3g} f0" if k and f0 > 0 and f > 0 else "")
+
+    def values(self):
+        return [[float(sv.get()) for sv in svars] for _, svars, _, _ in self.rows]
+
+    def validate(self):
+        errors = []
+        for k, (_, svars, _, _) in enumerate(self.rows):
+            for (key, text), sv in zip(self.COLS, svars):
+                try:
+                    v = float(sv.get())
+                except ValueError:
+                    errors.append(f"OPERATING POINT, row {k + 1}, {text}: {sv.get()!r} is not a number")
+                    continue
+                if not np.isfinite(v) or v < 0:
+                    errors.append(f"OPERATING POINT, row {k + 1}, {text}: must be >= 0")
+            if k:
+                try:
+                    if float(svars[0].get()) <= 0:
+                        errors.append(f"OPERATING POINT, row {k + 1}: the frequency must be > 0")
+                except ValueError:
+                    pass
+        return errors
+
+    def changed(self):
+        try:
+            return self.values() != self._initial
+        except ValueError:
+            return True
+
+    def apply(self, data):
+        """Writes the table into data (a config.json's content)."""
+        rows = self.values()
+        section = data.setdefault(operating_point.SECTION, {})
+        for c, (key, _) in enumerate(self.COLS):
+            section[key] = [int(r[c]) if float(r[c]).is_integer() else r[c] for r in rows]
+        return data
+
+
 class ConfigEditorFrame(ttk.Frame):
     """Form editor for config.json (the selected project's, or the repo's).
     Save validates every value, then writes only the fields that changed into
@@ -393,6 +519,8 @@ class ConfigEditorFrame(ttk.Frame):
         self.on_config_reloaded = on_config_reloaded
         self.general_fields = []
         self.material_fields = {}
+        self._op_values = None
+        self.op_table = None
 
         toolbar = ttk.Frame(self)
         toolbar.pack(fill="x", padx=6, pady=4)
@@ -428,6 +556,7 @@ class ConfigEditorFrame(ttk.Frame):
             self.status_var.set(f"Could not read {config_path()}: {exc}")
             return
         self.general_fields, self.material_fields = parse_config_fields(data)
+        self._op_values = data.get(operating_point.SECTION)
         self._build_form()
         self.status_var.set(f"Loaded {os.path.basename(config_path())}")
 
@@ -446,6 +575,13 @@ class ConfigEditorFrame(ttk.Frame):
             box = ttk.LabelFrame(self.form, text=section)
             box.pack(fill="x", padx=4, pady=4, anchor="w")
             self._render_fields(box, sections[section])
+
+        # The operating point is a table of lists, which the scalar fields
+        # above cannot edit.
+        self.op_table = None
+        if isinstance(self._op_values, dict):
+            self.op_table = OperatingPointTable(self.form, self._op_values)
+            self.op_table.pack(fill="x", padx=4, pady=4, anchor="w")
 
         if self.material_fields:
             mat_box = ttk.LabelFrame(self.form, text="MATERIALS")
@@ -478,12 +614,16 @@ class ConfigEditorFrame(ttk.Frame):
     def save(self):
         fields = self._all_fields()
         errors = [msg for msg in (f.validate() for f in fields) if msg]
+        if self.op_table is not None:
+            errors += self.op_table.validate()
         if errors:
             messagebox.showerror("Invalid value(s)", "\n".join(errors))
             return False
 
         try:
             data = apply_fields(self._read(), fields)
+            if self.op_table is not None and self.op_table.changed():
+                self.op_table.apply(data)
             text = dump_config(data) + "\n"
             backup_path = config_path() + ".bak"
             shutil.copy2(config_path(), backup_path)
@@ -493,6 +633,7 @@ class ConfigEditorFrame(ttk.Frame):
             messagebox.showerror("Could not save", f"{config_path()}:\n{exc}")
             return False
         self.general_fields, self.material_fields = parse_config_fields(data)
+        self._op_values = data.get(operating_point.SECTION)
         self._build_form()
         self.status_var.set(f"Saved (backup: {os.path.basename(backup_path)})")
         return True
@@ -543,11 +684,69 @@ class GeometryBuilderFrame(ttk.Frame):
         self.out_dir = OutputDirRow(
             self, lambda: os.path.dirname(pp.geometry_file("transformer_model.step")),
             label="Save geometry to")
-        self.out_dir.pack(fill="x", padx=10, pady=(4, 10))
+        self.out_dir.pack(fill="x", padx=10, pady=(4, 6))
+
+        # Section of the built STEP with its dimensions (geometry_dimensions.py,
+        # its own process since it loads Netgen/OCC): opened by itself once a
+        # Build has written transformer_model_closed.step, or with the button.
+        dim_box = ttk.LabelFrame(self, text="Section with dimensions (measured on the STEP)")
+        dim_box.pack(fill="x", padx=10, pady=(0, 10))
+        ttk.Label(dim_box, wraplength=700, justify="left", text=(
+            "Opens by itself as soon as Build geometry has written transformer_model_closed.step: "
+            "the section through the column axes with the core, window, yokes, winding heights, "
+            "radial build, insulations and air gaps, every distance measured on the STEP, plus "
+            "the table of every value. The button opens it for the STEP already in the "
+            "geometry folder.")).pack(anchor="w", padx=6, pady=(4, 0))
+        row = ttk.Frame(dim_box)
+        row.pack(anchor="w", padx=6, pady=6)
+        ttk.Button(row, text="Show section with dimensions",
+                   command=self._show_dimensions).pack(side="left")
+        self.dim_status = tk.StringVar()
+        ttk.Label(row, textvariable=self.dim_status, foreground="#555").pack(side="left", padx=8)
+
+    @staticmethod
+    def _closed_step():
+        return pp.geometry_file("transformer_model_closed.step")
+
+    def _show_dimensions(self, step=None):
+        step = step or self._closed_step()
+        if not os.path.isfile(step):
+            messagebox.showinfo("No geometry", f"{step} not found -- build the geometry first.")
+            return
+        try:
+            subprocess.Popen([sys.executable, "-u", "geometry_dimensions.py", "--step", step],
+                             cwd=PROJECT_DIR, env=self.runner._child_env(None),
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as exc:
+            self.dim_status.set(f"Could not open the section: {exc}")
+            return
+        self.dim_status.set(f"Opening the section of {step} ...")
 
     def _build(self, script_name):
+        step = self._closed_step()
+        before = os.path.getmtime(step) if os.path.isfile(step) else None
+        proc_before = self.runner.proc
         self.runner.run_own_console([sys.executable, "-u", script_name], cwd=PROJECT_DIR,
                                      label=script_name, env_extra=self.out_dir.env())
+        if self.runner.proc is proc_before:
+            return  # not started (another process is running)
+        self.dim_status.set("Waiting for the build to write the STEP ...")
+        self._watch_step(step, before, None, self.runner.proc, 0)
+
+    def _watch_step(self, step, before, last_size, proc, n):
+        """Opens the section once the build has (re)written the closed STEP
+        and its size has stopped changing for one poll."""
+        size = None
+        if os.path.isfile(step) and (before is None or os.path.getmtime(step) > before):
+            size = os.path.getsize(step)
+            if size > 0 and size == last_size:
+                self._show_dimensions(step)
+                return
+        if size is None and proc.poll() is not None:
+            self.dim_status.set("The build ended without writing the STEP.")
+            return
+        if n < 7200:
+            self.after(1000, self._watch_step, step, before, size, proc, n + 1)
 
 
 # ======================================================================
@@ -1652,6 +1851,15 @@ class FemmElectrostaticFrame(ttk.Frame):
         ttk.Label(form, text="secondary (V)", width=12).grid(row=1, column=0, sticky="w")
         self.vs_entry = ttk.Entry(form, textvariable=self.vs, width=10)
         self.vs_entry.grid(row=1, column=1, padx=4)
+        ttk.Button(form, text="From config", command=self._voltages_from_config).grid(
+            row=0, column=2, rowspan=2, padx=(10, 4))
+        ttk.Label(form, foreground="#666", justify="left", wraplength=330, text=(
+            "operating point of the config: the amplitude of each winding's square "
+            "voltage (fundamental row)")).grid(row=0, column=3, rowspan=2, sticky="w")
+        op = operating_point.read(reload=False)
+        if operating_point.has_voltages(op):
+            self.vp.set(operating_point.square_voltage(op, "primary"))
+            self.vs.set(operating_point.square_voltage(op, "secondary"))
 
         # Linear: each winding's voltage has TWO components -- an offset,
         # constant on every ring, and an applied voltage distributed evenly
@@ -1715,6 +1923,19 @@ class FemmElectrostaticFrame(ttk.Frame):
         )).pack(anchor="w", padx=10)
 
         self._refresh_hf()
+        self._sync()
+
+    def _voltages_from_config(self):
+        """Uniform winding voltages = the amplitudes of the config's square
+        voltages (fundamental row of the operating point)."""
+        op = operating_point.read()
+        if not operating_point.has_voltages(op):
+            messagebox.showinfo("Operating point", "No voltage in the config: set it in the Config "
+                                                   "Editor, section OPERATING POINT (fundamental row).")
+            return
+        self.vp.set(operating_point.square_voltage(op, "primary"))
+        self.vs.set(operating_point.square_voltage(op, "secondary"))
+        self.mode.set("uniform")
         self._sync()
 
     def _sync(self):
@@ -1818,6 +2039,42 @@ class FemmCurrentFlowFrame(FemmElectrostaticFrame):
     thickness on the winding's other side (inner side of the primary, outer
     side of the secondary). The geometry itself is never changed."""
 
+    def _freq_from_config(self):
+        op = operating_point.read()
+        if op["f"] <= 0:
+            messagebox.showinfo("Operating point", "No frequency in the config: set it in the Config "
+                                                   "Editor, section OPERATING POINT.")
+            return
+        self.freq.set(op["f"])
+
+    def _config_rows(self, reload=True):
+        """(label, row) of the operating point's rows that have a frequency."""
+        op = operating_point.read(reload=reload)
+        out = []
+        for k, row in enumerate(op["rows"]):
+            if row["f"] > 0:
+                out.append((f"{row['f']:g} Hz" + (" (fundamental)" if k == 0 else ""), row))
+        return out
+
+    def _mag_from_config(self, label=None, quiet=False):
+        """Magnetics currents (peak = sqrt(2) x rms) and frequency = one row of
+        the config's operating point (the fundamental by default); the phases
+        are left as they are."""
+        rows = self._config_rows(reload=not quiet)
+        if hasattr(self, "mag_row_box"):
+            self.mag_row_box.configure(values=[lab for lab, _ in rows])
+        row = dict(rows).get(label) if label else (rows[0][1] if rows else None)
+        if row is None or not (row["I"]["primary"] or row["I"]["secondary"]):
+            if not quiet:
+                messagebox.showinfo("Operating point", "No current at that frequency in the config: set "
+                                                       "it in the Config Editor, section OPERATING POINT.")
+            return
+        self.mag["ip"].set(round(operating_point.SQRT2 * row["I"]["primary"], 4))
+        self.mag["is"].set(round(operating_point.SQRT2 * row["I"]["secondary"], 4))
+        self.mag["freq"].set(row["f"])
+        if hasattr(self, "mag_row_var"):
+            self.mag_row_var.set(next(lab for lab, r in rows if r is row))
+
     SCRIPT = "sim_current_flow.py"
     INTRO = ("FEMM 2D current flow, same cut, materials and voltages as the Electrostatic "
              "tab. Every region has the conductivity below (0 = insulating), solved at the "
@@ -1835,6 +2092,10 @@ class FemmCurrentFlowFrame(FemmElectrostaticFrame):
         self.plot = tk.StringVar(value="|J| current density")
         ttk.Label(row, text="frequency (Hz)", width=24).grid(row=0, column=0, sticky="w")
         ttk.Entry(row, textvariable=self.freq, width=12).grid(row=0, column=1, padx=4, pady=1)
+        ttk.Button(row, text="f from config", command=self._freq_from_config).grid(row=0, column=2, padx=4)
+        op = operating_point.read(reload=False)
+        if op["f"] > 0:
+            self.freq.set(op["f"])
         ttk.Label(row, text="conductivity of all regions (S/m)", width=30).grid(row=1, column=0, sticky="w")
         ttk.Entry(row, textvariable=self.sigma_other, width=12).grid(row=1, column=1, padx=4, pady=1)
         ttk.Label(row, text="density plot", width=24).grid(row=2, column=0, sticky="w")
@@ -1880,6 +2141,14 @@ class FemmCurrentFlowFrame(FemmElectrostaticFrame):
         ttk.Label(row, text="e.g. 1,4: one solve per count, potential along each shield layer "
                             "overlaid in one graph (empty = single solve)",
                   foreground="#666").grid(row=8, column=2, sticky="w")
+        self.shield_plots = tk.BooleanVar(value=True)
+        ttk.Checkbutton(row, variable=self.shield_plots, text=(
+            "top view: plot the voltage along each shield in FEMM's plotter, V = f(displacement "
+            "from where it is applied)")).grid(row=9, column=0, columnspan=4, sticky="w", pady=(4, 0))
+        ttk.Label(row, foreground="#666", text=(
+            "Needs FEMM's window (not hidden) and the density plot option above. The losses and "
+            "loss density of every shield layer are printed in the console.")
+            ).grid(row=10, column=0, columnspan=4, sticky="w", padx=(20, 0))
         ttk.Label(self.opts, justify="left", wraplength=600, foreground="#b06000", text=(
             "At 0 Hz with every conductivity 0, nothing fixes the potential of the "
             "insulators or of a floating shield and FEMM answers \"Couldn't solve the "
@@ -1987,6 +2256,8 @@ class FemmCurrentFlowFrame(FemmElectrostaticFrame):
                 raise ValueError(f"shield V contacts: '{text}' must be a whole number >= 0 "
                                  "(0 = whole layer).")
             args += ["--contacts", str(contacts), "--contact-angle", str(self.contact_angle.get())]
+            if not self.shield_plots.get():
+                args.append("--no-shield-plots")
             text = self.compare_contacts.get().strip()
             if text:
                 try:
@@ -2090,6 +2361,18 @@ class FemmCurrentFlowFrame(FemmElectrostaticFrame):
         ttk.Label(mag, foreground="#666", text=(
             f"default secondary = ampere-turn balance: N1/N2 = {n1}/{n2} at 180 deg")
         ).grid(row=2, column=4, columnspan=2, sticky="w", padx=6)
+        cfg_row = ttk.Frame(mag)
+        cfg_row.grid(row=3, column=2, columnspan=4, sticky="w", padx=(10, 0))
+        ttk.Label(cfg_row, text="currents + frequency from config, at").pack(side="left")
+        self.mag_row_var = tk.StringVar()
+        self.mag_row_box = ttk.Combobox(cfg_row, textvariable=self.mag_row_var, width=22, state="readonly",
+                                        postcommand=lambda: self.mag_row_box.configure(
+                                            values=[lab for lab, _ in self._config_rows()]))
+        self.mag_row_box.pack(side="left", padx=2)
+        ttk.Button(cfg_row, text="Apply",
+                   command=lambda: self._mag_from_config(self.mag_row_var.get() or None)).pack(side="left", padx=2)
+        if operating_point.has_currents(operating_point.read(reload=False)):
+            self._mag_from_config(quiet=True)
         ttk.Checkbutton(mag, text="core losses (config sigma_ac)", variable=self.mag["core_losses"]
                         ).grid(row=5, column=0, columnspan=2, sticky="w", padx=6, pady=(4, 0))
         ttk.Checkbutton(mag, text="also solve WITHOUT the shields and show the difference",
@@ -2480,10 +2763,83 @@ class FemmSimulationsFrame(ttk.Frame):
 
 
 # ======================================================================
+# Q3D Simulation screen
+# ======================================================================
+class Q3DSimulationFrame(ttk.Frame):
+    """simulation_Q3D.py -- the Q3D Extractor (AEDT) matrices, extracted into
+    the project's matrices/q3d/ so they never replace the NGSolve ones that
+    sit in matrices/ under the same file names."""
+
+    def __init__(self, master, runner):
+        super().__init__(master)
+        self.runner = runner
+
+        ttk.Label(self, justify="left", wraplength=620, text=(
+            "Q3D Extractor (Ansys AEDT) simulation of the project's "
+            "transformer_model.step. Opens a new AEDT project, imports the geometry, "
+            "creates one material per part from config.json's sigma / eps_r / mu_r, assigns "
+            "one net per ring with its source and sink, solves, then extracts the matrices. "
+            "The frequency and the sweep are the ones of "
+            "config.json (min_freq_kHz, sweep_active, ...)."
+        )).pack(anchor="w", padx=10, pady=(10, 6))
+
+        stages = ttk.LabelFrame(self, text="Stages")
+        stages.pack(fill="x", padx=10, pady=4)
+        self.cap = tk.BooleanVar(value=True)
+        ttk.Checkbutton(stages, variable=self.cap,
+                        text="Capacitance + DC resistance  (cap_data.mat, DCR.mat)"
+                        ).pack(anchor="w", padx=6, pady=(6, 0))
+        self.induc = tk.BooleanVar(value=True)
+        ttk.Checkbutton(stages, variable=self.induc,
+                        text="Inductance + AC resistance  (induc.mat, Resis.mat)"
+                        ).pack(anchor="w", padx=6, pady=(0, 6))
+
+        opts = ttk.LabelFrame(self, text="Options")
+        opts.pack(fill="x", padx=10, pady=4)
+        self.pause = tk.BooleanVar(value=True)
+        ttk.Checkbutton(opts, variable=self.pause,
+                        text="Pause before each solve, to check the model in AEDT "
+                             "(Send Enter in the console to go on)"
+                        ).pack(anchor="w", padx=6, pady=(6, 0))
+        self.hidden = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opts, variable=self.hidden,
+                        text="Run AEDT without its window (closed at the end)"
+                        ).pack(anchor="w", padx=6, pady=(0, 6))
+
+        ttk.Button(self, text="Run Q3D simulation", command=self._run).pack(
+            anchor="w", padx=10, pady=8)
+        self.out_dir = OutputDirRow(self, pp.q3d_matrix_dir)
+        self.out_dir.pack(fill="x", padx=10, pady=(0, 8))
+
+        ttk.Label(self, justify="left", wraplength=620, foreground="#666", text=(
+            "Needs AEDT and its license. The files already in that folder are replaced. "
+            "Stop only ends the script: AEDT and a solve it has started keep running, "
+            "close them in AEDT itself."
+        )).pack(anchor="w", padx=10)
+
+    def _run(self):
+        stages = [key for key, var in (("cap", self.cap), ("induc", self.induc)) if var.get()]
+        if not stages:
+            messagebox.showinfo("Nothing selected", "Check at least one stage first.")
+            return
+        step = pp.geometry_file("transformer_model.step")
+        if not os.path.isfile(step):
+            messagebox.showerror("No geometry", f"{step}\n\nnot found -- build the geometry first.")
+            return
+        cmd = [sys.executable, "-u", "simulation_Q3D.py", "--stages"] + stages
+        if not self.pause.get():
+            cmd.append("--no-pause")
+        if self.hidden.get():
+            cmd.append("--non-graphical")
+        self.runner.run(cmd, cwd=PROJECT_DIR, label="simulation_Q3D.py",
+                        env_extra=self.out_dir.env())
+
+
+# ======================================================================
 # Master app
 # ======================================================================
 SCREENS = ["Config Editor", "Geometry Builder", "NGSolve Simulations", "HF Model",
-           "FEMM Simulations", "Post-Processing"]
+           "FEMM Simulations", "Q3D Simulation", "Lumped Inductance", "Thermal", "Post-Processing"]
 
 
 class OutputDirRow(ttk.Frame):
@@ -2578,7 +2934,7 @@ class ProjectBar(ttk.LabelFrame):
                     "Not a project yet",
                     f"{path}\n\nhas no {pp.MARKER}, so it isn't a project directory yet.\n\n"
                     "Create the folder structure (config/, geometry/, matrices/, "
-                    "matrices/femm/, femm/, hf/) there and use it?"):
+                    "matrices/femm/, matrices/q3d/, femm/, hf/) there and use it?"):
                 return
             try:
                 self._initialize(path)
@@ -2590,7 +2946,7 @@ class ProjectBar(ttk.LabelFrame):
     @staticmethod
     def _initialize(path):
         for sub in (pp.CONFIG_SUBDIR, pp.GEOMETRY_SUBDIR, pp.MATRIX_SUBDIR,
-                    pp.FEMM_MATRIX_SUBDIR, pp.FEMM_SUBDIR, pp.HF_SUBDIR):
+                    pp.FEMM_MATRIX_SUBDIR, pp.Q3D_MATRIX_SUBDIR, pp.FEMM_SUBDIR, pp.HF_SUBDIR):
             os.makedirs(os.path.join(path, sub), exist_ok=True)
         with open(pp.manifest_path(path), "w", encoding="utf-8") as f:
             json.dump({"name": os.path.basename(path.rstrip("/\\")),
@@ -2680,6 +3036,9 @@ class MasterApp(tk.Tk):
         self.hf_frame = hf_ui.HFModelFrame(self.content)
         self.screens["HF Model"] = self.hf_frame
         self.screens["FEMM Simulations"] = FemmSimulationsFrame(self.content, self.runner)
+        self.screens["Q3D Simulation"] = Q3DSimulationFrame(self.content, self.runner)
+        self.screens["Lumped Inductance"] = lumped_inductance_ui.LumpedInductanceFrame(self.content, self.runner)
+        self.screens["Thermal"] = thermal_ui.ThermalFrame(self.content, self.runner)
         self.screens["Post-Processing"] = PostProcessingFrame(self.content)
         for frame in self.screens.values():
             frame.grid(row=0, column=0, sticky="nsew")

@@ -8312,3 +8312,409 @@ FlexNet Licensing error
 Connection refused"
 
 
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 3:08:53  nov. 24, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+[warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard.
+
+[warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard.
+
+[warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard.
+
+[error] Project "Q3D_ABB_new_20261124_150849" cannot be closed/deleted because it is in use by another application.
+[error] Project "Q3D_ABB_new_20261124_150849" cannot be closed/deleted because it is in use by another application.
+The project 'Q3D_ABB_new_20261124_150849' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 40861. 
+        [warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard. 
+        [warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard.
+        [warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard. 
+        [warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard.
+        [warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard. 
+        [warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard.
+        [error] Project "Q3D_ABB_new_20261124_150849" cannot be closed/deleted because it is in use by another application.
+        [error] Project "Q3D_ABB_new_20261124_150849" cannot be closed/deleted because it is in use by another application.
+        [info] The project 'Q3D_ABB_new_20261124_150849' has been edited and/or solved. Do you want to save the changes?
+      Q3D_ABB_new_20261124_150849 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (3:09:26  nov. 24, 2026)
+      Q3D_ABB_new_20261124_151359 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (3:14:02  nov. 24, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (3:35:24  nov. 24, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (3:35:24  nov. 24, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (3:35:24  nov. 24, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (3:35:25  nov. 24, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (3:35:25  nov. 24, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (3:35:25  nov. 24, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (3:35:45  nov. 24, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (3:35:45  nov. 24, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (3:35:45  nov. 24, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (3:35:45  nov. 24, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (3:35:45  nov. 24, 2026)
+-- Message Window --
+Stopping Batch Run: 3:55:46  nov. 24, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 12:00:28  nov. 25, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 61497. 
+      Q3D_ABB_new_20261125_120025 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (12:00:58  nov. 25, 2026)
+          [warning] Adaptive Passes for AC R/L did not converge based on specified criteria. (12:28:54  nov. 25, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (12:28:55  nov. 25, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Solver Type is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (12:28:57  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: Solver Type is not a property name. (12:28:58  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (12:28:59  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (12:29:00  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (12:29:00  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (12:29:00  nov. 25, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (12:29:00  nov. 25, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (12:29:37  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Solver Type is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (12:29:38  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: Solver Type is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (12:29:39  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (12:29:40  nov. 25, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (12:29:41  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (12:29:41  nov. 25, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (12:29:41  nov. 25, 2026)
+-- Message Window --
+Stopping Batch Run: 1:14:20  nov. 25, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 1:34:03  nov. 25, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 23802. 
+      Q3D_ABB_new_20261125_133401 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (1:34:18  nov. 25, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (2:05:11  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:05:11  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:05:11  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:05:11  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:05:12  nov. 25, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (2:05:12  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:05:33  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:05:34  nov. 25, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:05:34  nov. 25, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:05:34  nov. 25, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (2:05:34  nov. 25, 2026)
+-- Message Window --
+Stopping Batch Run: 2:19:38  nov. 25, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 11:25:45  nov. 27, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 41134. 
+      Q3D_Maquette_HF_model_20261127_112541 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (11:26:28  nov. 27, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (11:37:26  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:37:27  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:37:27  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:37:27  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:37:27  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (11:37:27  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:37:28  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:37:28  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:37:28  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:37:29  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (11:37:29  nov. 27, 2026)
+-- Message Window --
+Stopping Batch Run: 11:41:01  nov. 27, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 11:47:19  nov. 27, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 36582. 
+      Q3D_Maquette_HF_model_20261127_114717 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (11:47:35  nov. 27, 2026)
+          [warning] Adaptive Passes for AC R/L did not converge based on specified criteria. (11:52:13  nov. 27, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (11:52:14  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (11:52:14  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:52:14  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (11:52:14  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (11:52:15  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (11:52:16  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:52:17  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (11:52:17  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (11:52:18  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:52:18  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (11:52:19  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (11:52:20  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (11:52:21  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (11:52:22  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (11:52:22  nov. 27, 2026)
+-- Message Window --
+Stopping Batch Run: 11:56:43  nov. 27, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 2:15:13  nov. 27, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 25381. 
+      Q3D_Maquette_HF_model_20261127_141511 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (2:15:31  nov. 27, 2026)
+          [warning] Adaptive Passes for AC R/L did not converge based on specified criteria. (2:19:35  nov. 27, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (2:19:35  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:19:35  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:19:36  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:19:37  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:19:38  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:19:39  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (2:19:39  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:19:40  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:19:41  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:19:42  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:19:43  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:19:43  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:19:43  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (2:19:43  nov. 27, 2026)
+-- Message Window --
+Stopping Batch Run: 2:26:45  nov. 27, 2026
+ 
+Ansys Electronics Desktop Version 2023.1.0, Build: 2022-11-20 22:10:41
+Location: C:\Program Files\AnsysEM\v231\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 2:44:47  nov. 27, 2026
+Running as user: SEIFPC\hp
+Temp directory: C:\Users\hp\AppData\Local\Temp
+Project directory: C:\Users\hp\Documents\Ansoft
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 15479. 
+      Q3D_Maquette_HF_model_20261127_144445 (C:/Users/hp/Documents/Ansoft/)
+        Q3D
+          [info] Import Native Bodies: Imported bodies have been scaled to model units. Please analyze the model. (2:45:02  nov. 27, 2026)
+          [warning] Adaptive Passes for AC R/L did not converge based on specified criteria. (2:48:59  nov. 27, 2026)
+          [info] Normal completion of simulation on server: Local Machine. (2:49:00  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:49:00  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:49:01  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:49:02  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:49:03  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:49:04  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (2:49:04  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:49:05  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: Auto Increase Solution Order is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: CG[Solution Order/Choices] is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: Solver Type is not a property name. (2:49:06  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Conduction) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Conduction) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Conduction) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Conduction) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Conduction) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Max. Passes (Multipole) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Min. Passes (Multipole) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Min. Converged Passes (Multipole) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Percent Error (Multipole) is not a property name. (2:49:07  nov. 27, 2026)
+          [error] Script macro error: Percent Refine (Multipole) is not a property name. (2:49:08  nov. 27, 2026)
+          [error] Script macro error: DC[Solution Order/Choices] is not a property name. (2:49:08  nov. 27, 2026)
+          [warning] The variable  'Phase' doesn't have an associated sweep and is excluded from the definition of trace. (2:49:08  nov. 27, 2026)
+-- Message Window --
+Stopping Batch Run: 2:55:07  nov. 27, 2026

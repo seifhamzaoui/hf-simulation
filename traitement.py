@@ -59,6 +59,9 @@ def extract_matrix_dict(q3d, quantity_symbol, setup_sweep_name, quantities_categ
     )
     # solution_data.enable_pandas_output = True
     real_dict, imag_dict = solution_data.full_matrix_real_imag
+    # The HF model takes these numbers as pF, ohm and nH: show AEDT's own unit.
+    print(f"{quantity_symbol}: unit reported by AEDT = "
+          f"{sorted(set(map(str, (getattr(solution_data, 'units_data', None) or {}).values())))}")
 
     # --- Get the REAL unit and convert to Hz (ground truth) ---
     raw_unit = solution_data.units_sweeps.get("Freq", "GHz")
@@ -103,8 +106,14 @@ def extract_matrix_dict(q3d, quantity_symbol, setup_sweep_name, quantities_categ
             raw_matrix[j, i] = val
 
         if apply_reduction:
-            first_row = raw_matrix[0, 1:]
-            reduced = raw_matrix[1:, 1:].copy()
+            # The Core (one net per core solid: Core, or Core0, Core1...) is
+            # the reference: each ring's capacitance to it, summed over the
+            # core solids, goes on the diagonal.
+            is_core = np.array([n.lower().startswith("core") for n in net_names])
+            if not is_core.any():
+                raise RuntimeError("apply_reduction needs a Core net, none found.")
+            first_row = raw_matrix[np.ix_(is_core, ~is_core)].sum(axis=0)
+            reduced = raw_matrix[np.ix_(~is_core, ~is_core)].copy()
             np.fill_diagonal(reduced, first_row)
             matrix = np.abs(reduced)
             # matrix = reduced

@@ -12,6 +12,7 @@ Project layout (organized by what a file IS, not by which script made it):
       matrices/                     cap_data.mat, DCR.mat, induc*.mat,
                                     R_ratio_ngsolve.mat, L_ratio_ngsolve.mat
       matrices/femm/                R_ratio_femm.mat, L_ratio_femm.mat
+      matrices/q3d/                 cap_data.mat, DCR.mat, induc.mat, Resis.mat
       femm/                         electrostatic.fee / .res
       hf/                           hf_voltages.json
 
@@ -42,6 +43,7 @@ CONFIG_SUBDIR = "config"
 GEOMETRY_SUBDIR = "geometry"
 MATRIX_SUBDIR = "matrices"
 FEMM_MATRIX_SUBDIR = os.path.join("matrices", "femm")
+Q3D_MATRIX_SUBDIR = os.path.join("matrices", "q3d")
 FEMM_SUBDIR = "femm"
 HF_SUBDIR = "hf"
 
@@ -126,6 +128,10 @@ def matrix_file(name):
 
 def femm_matrix_dir():
     return _resolve(FEMM_MATRIX_SUBDIR, None, os.path.join(REPO_DIR, "femm", "litz_ratio"))
+
+
+def q3d_matrix_dir():
+    return _resolve(Q3D_MATRIX_SUBDIR, None, os.path.join(REPO_DIR, "traited Values"))
 
 
 def femm_dir():

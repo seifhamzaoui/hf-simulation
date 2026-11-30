@@ -20,9 +20,11 @@ reconstruct_time_domain, and the turn_*_index/get_turn_voltage* helpers)
 rather than re-deriving any of the circuit math here.
 """
 
+import glob
 import importlib
 import json
 import os
+import re
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
@@ -75,6 +77,52 @@ def load_clr(c_path, l_path, r_path):
     return C, L, R
 
 
+def default_measured_xlsx():
+    """The first .xlsx at the top of the selected project (the analyser's
+    export, e.g. ABB new/ABB.xlsx), or "" when there is none."""
+    found = sorted(p for p in glob.glob(os.path.join(glob.escape(pp.root() or pp.REPO_DIR), "*.xlsx"))
+                   if not os.path.basename(p).startswith("~$"))
+    return os.path.normpath(found[0]) if found else ""
+
+
+def load_measured_z(path):
+    """(frequencies in Hz, |Z| in ohm) of a measurement workbook, sorted by
+    frequency. Takes the first sheet whose first row names a frequency column
+    (Frequency, Frequence with or without its accent, even a wrongly encoded
+    one as in ABB.xlsx, or "f") and a Z column ("Z", "|Z|" or "Z (ohm)");
+    rows without two positive numbers are skipped."""
+    from openpyxl import load_workbook
+
+    def name(header):
+        """Header without its unit: "Z (ohm)" -> "z"."""
+        return re.split(r"[\s(\[]", str(header or "").strip().lower())[0]
+
+    def number(value):
+        try:
+            return float(str(value).replace(",", "."))
+        except ValueError:
+            return float("nan")
+
+    book = load_workbook(path, read_only=True, data_only=True)
+    try:
+        for sheet in book.worksheets:
+            rows = sheet.iter_rows(values_only=True)
+            headers = [name(h) for h in next(rows, ())]
+            f_col = next((i for i, h in enumerate(headers) if re.match(r"f$|freq|fr.{1,4}quen", h)), None)
+            z_col = next((i for i, h in enumerate(headers) if h in ("z", "|z|")), None)
+            if f_col is None or z_col is None:
+                continue
+            data = [(number(r[f_col]), number(r[z_col])) for r in rows
+                    if len(r) > max(f_col, z_col)]
+            data = sorted(d for d in data if 0 < d[0] < float("inf") and 0 < d[1] < float("inf"))
+            if data:
+                f, z = np.array(data).T
+                return f, z
+    finally:
+        book.close()
+    raise ValueError(f"{os.path.basename(path)}: no sheet with a frequency column and a Z column.")
+
+
 def turn_labels(N1, N2):
     return [f"P{k}" for k in range(1, N1 + 1)] + [f"S{k}" for k in range(1, N2 + 1)]
 
@@ -114,6 +162,16 @@ class HFModelFrame(ttk.Frame):
         # traces be added/removed and other instants exported without
         # re-solving. None until Run & Plot has been pressed once.
         self.last_time_result = None
+        # Same for the three other tabs: what their JSON exports read.
+        self.flat_result = self.tl_result = self.fl_result = None
+
+        # Measured |Z| (xlsx) drawn on the impedance plot of both flat tabs:
+        # one checkbox and one file, shared by the two. _imp_axes holds each
+        # tab's impedance magnitude axes (None when that metric isn't plotted).
+        self.show_measured = tk.BooleanVar(value=False)
+        self.measured_path = tk.StringVar(value=default_measured_xlsx())
+        self._imp_axes = {"flat": None, "fl": None}
+        self._measured_lines = {}
 
         # The matrix-file box and the notebook share one vertical PanedWindow,
         # so the divider between them can be dragged to give the plots more
@@ -410,6 +468,7 @@ class HFModelFrame(ttk.Frame):
                 self.vpair_list.insert("end", f"{a} - {b}")
 
         self.last_time_result = None
+        self.flat_result = self.tl_result = self.fl_result = None
         self.files_frame.configure(
             text=f"Matrix files  (N1={n1} primary turns, N2={n2} secondary turns)")
         self.peaks_status.config(
@@ -457,6 +516,48 @@ class HFModelFrame(ttk.Frame):
         C_K = swf.create_CK(C, N1, N2)
         C_H = swf.create_CH(C, N1, N2)
         return C, L, R, K, H, C_K, C_H
+
+    def _excitation_from_config(self, quiet=False):
+        """The fundamental row of the config's operating point: period
+        T = 1 / f, amplitude A = the primary's square voltage (the secondary's
+        when the primary's is not set), and each winding's excitation scaled
+        so that its square wave has its own config voltage. A winding driven
+        from both terminals keeps its split; an unexcited one is driven from
+        its first terminal; a winding without voltage in the config is left
+        as it is."""
+        import operating_point
+        op = operating_point.read(reload=not quiet)
+        vp = operating_point.square_voltage(op, "primary")
+        vs = operating_point.square_voltage(op, "secondary")
+        if not operating_point.has_voltages(op):
+            if not quiet:
+                messagebox.showinfo("Operating point", "No frequency or square voltage in the fundamental row "
+                                                       "of the config: set them in the Config Editor, section "
+                                                       "OPERATING POINT.")
+            return False
+        try:
+            nodes = self._parse_excitation(self.exc_var.get())
+        except ValueError:
+            nodes = [0.0, 0.0, 0.0, 0.0]
+        A = vp or vs
+        self.A_var.set(A)
+        self.T_var.set(1.0 / op["f"])
+
+        def scaled(pair, v):
+            if not v:
+                return pair                       # not set in the config: leave it
+            a, b = pair
+            if abs(a - b) > 1e-12:
+                k = v / ((a - b) * A)
+                return [a * k, b * k]
+            return [v / A, 0.0]
+        new = scaled(nodes[0:2], vp) + scaled(nodes[2:4], vs)
+        self.exc_var.set(", ".join(f"{x:.6g}" for x in new))
+        self.cfg_exc_label.config(text=(
+            f"From the config (fundamental row): f = {op['f']:g} Hz, T = {1.0 / op['f']:.4g} s; square "
+            f"voltages primary {vp:g} V, secondary {vs:g} V (amplitude A = {A:g} V, excitation scaled to "
+            "each winding's voltage)."))
+        return True
 
     @staticmethod
     def _parse_excitation(text):
@@ -637,6 +738,14 @@ class HFModelFrame(ttk.Frame):
             "that winding's edge attenuation, a different harmonic count truncates "
             "its series earlier. Both share the amplitude A and period T."
         )).grid(row=8, column=0, columnspan=2, sticky="w", padx=4, pady=(2, 0))
+        ttk.Button(wf, text="Period and voltages from config",
+                   command=self._excitation_from_config).grid(row=9, column=0, columnspan=2, sticky="we",
+                                                               padx=4, pady=(6, 2))
+        self.cfg_exc_label = ttk.Label(wf, justify="left", wraplength=300, foreground="#666", text=(
+            "Fundamental row of the config's operating point: T = 1/f, amplitude = the square "
+            "voltage of each winding."))
+        self.cfg_exc_label.grid(row=10, column=0, columnspan=2, sticky="w", padx=4)
+        self._excitation_from_config(quiet=True)
 
         exp = ttk.LabelFrame(controls, text="Export to FEMM (voltage snapshot)")
         exp.pack(fill="x", pady=4)
@@ -673,7 +782,13 @@ class HFModelFrame(ttk.Frame):
         ttk.Button(vp, text="Add pair", command=self._add_voltage_pair).grid(row=0, column=3, padx=6)
         self.vpair_list = tk.Listbox(vp, height=6, width=26)
         self.vpair_list.grid(row=1, column=0, columnspan=4, sticky="we", padx=4, pady=2)
-        ttk.Button(vp, text="Remove selected", command=self._remove_voltage_pair).grid(row=2, column=0, columnspan=4, pady=2)
+        ttk.Button(vp, text="Remove selected", command=self._remove_voltage_pair).grid(row=2, column=0, columnspan=3, pady=2)
+        self._export_button(vp, lambda: self._export_pairs(
+            self.last_time_result, self.vpair_list, self.voltage_pairs, None, "time",
+            self.peaks_status)).grid(row=2, column=3, padx=6, pady=2)
+        ttk.Label(vp, text="Terminal voltages (top plot)", foreground="#666").grid(
+            row=3, column=0, columnspan=3, sticky="w", padx=4)
+        self._export_button(vp, self._export_time_terminals).grid(row=3, column=3, sticky="e", padx=4, pady=2)
 
         cur = ttk.LabelFrame(controls, text="Branch currents (ctrl/shift-click multiple)")
         cur.pack(fill="both", pady=4, expand=True)
@@ -682,6 +797,9 @@ class HFModelFrame(ttk.Frame):
             self.current_list.insert("end", lab)
         self.current_list.pack(fill="both", expand=True, padx=4, pady=2)
         self.current_list.bind("<<ListboxSelect>>", lambda e: self._replot_time_domain())
+        self._export_button(cur, lambda: self._export_currents(
+            self.last_time_result, self.current_list, "time", self.peaks_status)
+            ).pack(anchor="w", padx=4, pady=2)
 
         ttk.Button(controls, text="Run & Plot", command=self._run_time_domain).pack(fill="x", pady=8)
         self.peaks_status = ttk.Label(
@@ -721,6 +839,187 @@ class HFModelFrame(ttk.Frame):
             self.vpair_list.delete(i)
             del self.voltage_pairs[i]
         self._replot_time_domain()
+
+    # ------------------------------------------------------------------
+    # JSON export of the plotted quantities
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _json_list(values):
+        """Plain numbers (9 significant digits); None where not finite, which
+        JSON cannot carry."""
+        return [float(f"{x:.9g}") if np.isfinite(x) else None for x in np.asarray(values)]
+
+    def _run_inputs(self):
+        """The matrix files and options in effect when a solve is run."""
+        return {"C": self.c_path.get(), "L": self.l_path.get(), "R": self.r_path.get(),
+                "R_ratio": ("Fr/Gr litz formula" if self.use_fr_gr.get()
+                            else self.r_ratio_path.get()),
+                "core_loss": bool(self.use_core_loss.get()),
+                "N1": self.N1, "N2": self.N2}
+
+    def _save_json(self, name, payload, status):
+        """Asks where to save and writes payload, one key per line."""
+        path = filedialog.asksaveasfilename(
+            title="Export to JSON", defaultextension=".json",
+            initialdir=os.path.dirname(HF_VOLTAGES_PATH),
+            initialfile=re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("_") + ".json",
+            filetypes=[("JSON files", "*.json"), ("All files", "*.*")])
+        if not path:
+            return
+        if os.path.basename(path).lower() == os.path.basename(HF_VOLTAGES_PATH):
+            messagebox.showerror("Export to JSON",
+                                 f"{os.path.basename(HF_VOLTAGES_PATH)} is the file the FEMM "
+                                 "run reads -- choose another name.")
+            return
+        lines = [f" {json.dumps(k)}: {json.dumps(v, allow_nan=False)}" for k, v in payload.items()]
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("{\n" + ",\n".join(lines) + "\n}\n")
+        except OSError as exc:
+            messagebox.showerror("Export to JSON", str(exc))
+            return
+        status.config(text=f"Exported: {path}")
+
+    # ------------------------------------------------------------------
+    # Measured impedance (xlsx) on the impedance plots
+    # ------------------------------------------------------------------
+    def _measured_box(self, parent):
+        box = ttk.LabelFrame(parent, text="Measured impedance (xlsx)")
+        box.pack(fill="x", pady=4)
+        ttk.Checkbutton(box, text="Show the Z column on the impedance plot",
+                        variable=self.show_measured, command=self._refresh_measured
+                        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        entry = ttk.Entry(box, textvariable=self.measured_path, width=30)
+        entry.grid(row=1, column=0, sticky="we", padx=4, pady=4)
+        entry.bind("<Return>", lambda _e: self._refresh_measured())
+        ttk.Button(box, text="Browse...", command=self._browse_measured
+                   ).grid(row=1, column=1, padx=4, pady=4)
+        box.columnconfigure(0, weight=1)
+
+    def _browse_measured(self):
+        current = self.measured_path.get()
+        path = filedialog.askopenfilename(
+            title="Measured impedance",
+            initialdir=os.path.dirname(current) if current else (pp.root() or pp.REPO_DIR),
+            filetypes=[("Excel files", "*.xlsx *.xlsm"), ("All files", "*.*")])
+        if path:
+            self.measured_path.set(os.path.normpath(path))
+            self.show_measured.set(True)
+            self._refresh_measured()
+
+    def _refresh_measured(self):
+        """Adds/updates/removes the measured curve on what is already drawn --
+        no new solve."""
+        for tab, canvas in (("flat", self.flat_canvas), ("fl", self.fl_canvas)):
+            self._draw_measured(tab)
+            canvas.draw_idle()
+
+    def _draw_measured(self, tab):
+        """The Z column over this tab's impedance magnitude. Z is a magnitude,
+        so nothing is added to the phase panel. A file that cannot be read
+        unticks the box instead of stopping the plot."""
+        ax, line = self._imp_axes[tab], self._measured_lines.pop(tab, None)
+        if line is not None and line.axes is ax:
+            line.remove()
+        if ax is None:
+            return
+        if ax.get_legend() is not None:
+            ax.get_legend().remove()
+        if self.show_measured.get():
+            path = self.measured_path.get().strip()
+            try:
+                if not path:
+                    raise ValueError("Pick the xlsx file first (Browse...).")
+                f, z = load_measured_z(path)
+            except Exception as exc:
+                self.show_measured.set(False)
+                messagebox.showerror("Measured impedance", str(exc))
+            else:
+                self._measured_lines[tab], = ax.loglog(
+                    f, z, color="darkorange", linewidth=1.5, ls="--",
+                    label=f"Measured ({os.path.basename(path)})")
+                ax.lines[0].set_label("Model")
+                ax.legend(fontsize=8)
+        ax.relim()
+        ax.autoscale_view()
+
+    @staticmethod
+    def _not_solved():
+        messagebox.showinfo("Nothing solved yet", "Press Run & Plot once first.")
+
+    @staticmethod
+    def _ratio(num, den):
+        """num/den as plotted: a zero denominator is replaced by 1e-15."""
+        den = np.asarray(den)
+        return np.asarray(num) / np.where(den == 0, 1e-15, den)
+
+    def _export_metric(self, res, metric, status):
+        """One frequency curve. metric() returns (name, title, unit, numerator,
+        denominator) from the cached solve, for the turns CURRENTLY selected."""
+        if res is None:
+            return self._not_solved()
+        try:
+            name, title, unit, num, den = metric()
+            ratio = self._ratio(num, den)
+            self._save_json(name, {
+                "quantity": title, "unit": unit,
+                "frequency_Hz": self._json_list(res["freqs"]),
+                "magnitude": self._json_list(np.abs(ratio)),
+                "phase_deg": self._json_list(np.angle(ratio, deg=True)),
+                "real": self._json_list(ratio.real), "imag": self._json_list(ratio.imag),
+                "settings": res["settings"], "inputs": res["inputs"]}, status)
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _export_traces(self, res, name, quantity, unit, traces, status):
+        """Time curves. traces: {label: values over res["t"]}."""
+        self._save_json(name, {
+            "quantity": quantity, "unit": unit,
+            "time_s": self._json_list(res["t"]),
+            "traces": {k: self._json_list(v) for k, v in traces.items()},
+            "settings": res["settings"], "inputs": res["inputs"]}, status)
+
+    @staticmethod
+    def _export_button(parent, command):
+        return ttk.Button(parent, text="Export JSON", width=12, command=command)
+
+    def _chosen_pairs(self, listbox, pairs):
+        """The pairs selected in the list, or all of them when none is."""
+        sel = listbox.curselection()
+        return [pairs[i] for i in sel] if sel else list(pairs)
+
+    def _export_pairs(self, res, listbox, pairs, vg_ref, tag, status):
+        if res is None:
+            return self._not_solved()
+        chosen = self._chosen_pairs(listbox, pairs)
+        if not chosen:
+            messagebox.showinfo("Nothing to export", "Add at least one turn pair first.")
+            return
+        try:
+            traces = {}
+            for a, b in chosen:
+                va = self._turn_trace(res["v_time"], vg_ref, *parse_turn_label(a))
+                vb = self._turn_trace(res["v_time"], vg_ref, *parse_turn_label(b))
+                traces[f"V({a}) - V({b})"] = va - vb
+            name = f"{tag}_voltage_" + "_".join(f"{a}-{b}" for a, b in chosen[:4])
+            self._export_traces(res, name, "Turn-to-turn voltages", "V", traces, status)
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
+    def _export_currents(self, res, listbox, tag, status):
+        if res is None:
+            return self._not_solved()
+        labels = [self.turn_choices[i] for i in listbox.curselection()]
+        if not labels:
+            messagebox.showinfo("Nothing to export", "Select at least one branch current.")
+            return
+        try:
+            traces = {f"I({lab})": res["i_time"][swf.turn_current_index(
+                *parse_turn_label(lab), self.N1, self.N2), :] for lab in labels}
+            self._export_traces(res, f"{tag}_current_" + "_".join(labels[:4]),
+                                "Branch currents", "A", traces, status)
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
 
     def _turn_trace(self, v_time, vg_time, winding, turn):
         """One turn's voltage over time. With vg_time (floating load) the last
@@ -846,7 +1145,14 @@ class HFModelFrame(ttk.Frame):
                                       "i_time": i_time, "A": A, "T": T,
                                       "tr": (tr_hv, tr_lv), "num_harm": (nh_hv, nh_lv),
                                       "exc_nodes": exc_nodes,
-                                      "phase_shift": phase_shift}
+                                      "phase_shift": phase_shift,
+                                      "inputs": self._run_inputs(),
+                                      "settings": {
+                                          "model": "all sources", "amplitude_V": A, "period_s": T,
+                                          "rise_time_s": {"primary": tr_hv, "secondary": tr_lv},
+                                          "num_harmonics": {"primary": nh_hv, "secondary": nh_lv},
+                                          "excitation": exc_nodes,
+                                          "phase_shift_deg": phase_shift}}
             self._replot_time_domain()
         except Exception as exc:
             messagebox.showerror("Error", str(exc))
@@ -908,6 +1214,14 @@ class HFModelFrame(ttk.Frame):
         self.time_fig.tight_layout()
         self.time_canvas.draw()
 
+    def _export_time_terminals(self):
+        res = self.last_time_result
+        if res is None:
+            return self._not_solved()
+        self._export_traces(res, "time_terminal_voltages", "Terminal voltages", "V",
+                            {"Primary,1": res["vg_time"][0], "Secondary,1": res["vg_time"][2]},
+                            self.peaks_status)
+
     def _export_from_last_run(self):
         """Re-exports the voltage snapshot at the Export time field's current
         value from the last solve's cached results -- picking a different
@@ -952,13 +1266,16 @@ class HFModelFrame(ttk.Frame):
         metrics.pack(fill="x", pady=4)
 
         self.show_impedance = tk.BooleanVar(value=True)
-        ttk.Checkbutton(metrics, text="Impedance (Vexc,Sec1 / I(turn))", variable=self.show_impedance).grid(row=0, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        ttk.Checkbutton(metrics, text="Impedance (Vexc,Sec1 / I(turn))", variable=self.show_impedance).grid(row=0, column=0, columnspan=4, sticky="w", pady=(4, 0))
         self.imp_turn = tk.StringVar(value=first_secondary)
         ttk.Label(metrics, text="turn:").grid(row=1, column=0, sticky="e")
         self.imp_turn_combo = ttk.Combobox(metrics, textvariable=self.imp_turn, values=self.turn_choices, width=8, state="readonly")
         self.imp_turn_combo.grid(row=1, column=1, sticky="w", pady=2)
+        self._export_button(metrics, lambda: self._export_metric(
+            self.flat_result, lambda: self._flat_metric("impedance"), self.flat_status)
+            ).grid(row=1, column=3, sticky="e", padx=4, pady=2)
         self.show_ratio = tk.BooleanVar(value=True)
-        ttk.Checkbutton(metrics, text="Transformation ratio  I(A)/I(B)", variable=self.show_ratio).grid(row=2, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        ttk.Checkbutton(metrics, text="Transformation ratio  I(A)/I(B)", variable=self.show_ratio).grid(row=2, column=0, columnspan=4, sticky="w", pady=(8, 0))
         self.ratio_a = tk.StringVar(value=self.turn_choices[0])
         self.ratio_b = tk.StringVar(value=first_secondary)
         self.ratio_a_combo = ttk.Combobox(metrics, textvariable=self.ratio_a, values=self.turn_choices, width=8, state="readonly")
@@ -966,8 +1283,11 @@ class HFModelFrame(ttk.Frame):
         ttk.Label(metrics, text="/").grid(row=3, column=1)
         self.ratio_b_combo = ttk.Combobox(metrics, textvariable=self.ratio_b, values=self.turn_choices, width=8, state="readonly")
         self.ratio_b_combo.grid(row=3, column=2, padx=2, pady=2)
+        self._export_button(metrics, lambda: self._export_metric(
+            self.flat_result, lambda: self._flat_metric("ratio"), self.flat_status)
+            ).grid(row=3, column=3, sticky="e", padx=4, pady=2)
         self.show_amplification = tk.BooleanVar(value=True)
-        ttk.Checkbutton(metrics, text="Amplification factor  (V(A)-V(B))/Vexc,Sec1", variable=self.show_amplification).grid(row=4, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        ttk.Checkbutton(metrics, text="Amplification factor  (V(A)-V(B))/Vexc,Sec1", variable=self.show_amplification).grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
         self.amp_a = tk.StringVar(value=first_secondary)
         self.amp_b = tk.StringVar(value=second_secondary)
         self.amp_a_combo = ttk.Combobox(metrics, textvariable=self.amp_a, values=self.turn_choices, width=8, state="readonly")
@@ -975,9 +1295,35 @@ class HFModelFrame(ttk.Frame):
         ttk.Label(metrics, text="-").grid(row=5, column=1)
         self.amp_b_combo = ttk.Combobox(metrics, textvariable=self.amp_b, values=self.turn_choices, width=8, state="readonly")
         self.amp_b_combo.grid(row=5, column=2, padx=2, pady=2)
+        self._export_button(metrics, lambda: self._export_metric(
+            self.flat_result, lambda: self._flat_metric("amplification"), self.flat_status)
+            ).grid(row=5, column=3, sticky="e", padx=4, pady=2)
+        self._measured_box(controls)
         ttk.Button(controls, text="Run & Plot", command=self._run_flat_spectrum).pack(fill="x", pady=8)
+        self.flat_status = ttk.Label(controls, justify="left", wraplength=310, foreground="#444")
+        self.flat_status.pack(anchor="w", pady=(0, 6))
 
         self.flat_fig, self.flat_canvas, self.flat_view = self._make_scrollable_plot(self.flat_tab)
+
+    def _flat_metric(self, kind):
+        """(file name, title, unit, numerator, denominator) of one metric, from
+        the cached solve and the turns currently selected."""
+        res, N1, N2 = self.flat_result, self.N1, self.N2
+        i_arr, v_exc = res["i_arr"], res["vg_arr"][:, 2, 0]
+        current = lambda label: i_arr[:, swf.turn_current_index(*parse_turn_label(label), N1, N2), 0]
+        if kind == "impedance":
+            turn = self.imp_turn.get()
+            return (f"flat_impedance_{turn}", f"Impedance seen at {turn}  (Vexc,Sec1 / I)", "ohm",
+                    v_exc, current(turn))
+        if kind == "ratio":
+            a, b = self.ratio_a.get(), self.ratio_b.get()
+            return (f"flat_ratio_{a}_{b}", f"Transformation ratio  I({a}) / I({b})", "",
+                    current(a), current(b))
+        a, b = self.amp_a.get(), self.amp_b.get()
+        va = swf.get_turn_voltage_freq(res["v_freq"], *parse_turn_label(a), N1, N2)
+        vb = swf.get_turn_voltage_freq(res["v_freq"], *parse_turn_label(b), N1, N2)
+        return (f"flat_amplification_{a}_{b}",
+                f"Amplification factor  (V({a})-V({b})) / Vexc,Sec1", "", va - vb, v_exc)
 
     def _run_flat_spectrum(self):
         try:
@@ -999,32 +1345,17 @@ class HFModelFrame(ttk.Frame):
                                                self.flat_phase_shift_var.get(), 1.0 / T)
             v_freq_res, i_freq_res = swf.solve_system_spectrum(freqs, vg_list, C_K, K, C_H, H, R, L)
 
-            vg_arr = np.array(vg_list)
-            i_arr = np.array(i_freq_res)
+            self.flat_result = {
+                "freqs": np.asarray(freqs), "v_freq": v_freq_res,
+                "i_arr": np.array(i_freq_res), "vg_arr": np.array(vg_list),
+                "inputs": self._run_inputs(),
+                "settings": {"model": "all sources", "amplitude": A, "period_s": T,
+                             "num_harmonics": num_harm, "excitation": exc_nodes,
+                             "phase_shift_deg": self.flat_phase_shift_var.get()}}
 
-            plots = []  # (title, numerator, denominator)
-
-            if self.show_impedance.get():
-                w, tn = parse_turn_label(self.imp_turn.get())
-                cidx = swf.turn_current_index(w, tn, N1, N2)
-                plots.append((f"Impedance seen at {self.imp_turn.get()}  (Vexc,Sec1 / I)",
-                               vg_arr[:, 2, 0], i_arr[:, cidx, 0]))
-
-            if self.show_ratio.get():
-                wa, ta = parse_turn_label(self.ratio_a.get())
-                wb, tb = parse_turn_label(self.ratio_b.get())
-                ia = swf.turn_current_index(wa, ta, N1, N2)
-                ib = swf.turn_current_index(wb, tb, N1, N2)
-                plots.append((f"Transformation ratio  I({self.ratio_a.get()}) / I({self.ratio_b.get()})",
-                               i_arr[:, ia, 0], i_arr[:, ib, 0]))
-
-            if self.show_amplification.get():
-                wa, ta = parse_turn_label(self.amp_a.get())
-                wb, tb = parse_turn_label(self.amp_b.get())
-                va = swf.get_turn_voltage_freq(v_freq_res, wa, ta, N1, N2)
-                vb = swf.get_turn_voltage_freq(v_freq_res, wb, tb, N1, N2)
-                plots.append((f"Amplification factor  (V({self.amp_a.get()})-V({self.amp_b.get()})) / Vexc,Sec1",
-                               va - vb, vg_arr[:, 2, 0]))
+            plots = [self._flat_metric(kind)[1:] for kind, shown in (
+                ("impedance", self.show_impedance), ("ratio", self.show_ratio),
+                ("amplification", self.show_amplification)) if shown.get()]
 
             if not plots:
                 messagebox.showinfo("Nothing to plot", "Check at least one metric.")
@@ -1032,14 +1363,13 @@ class HFModelFrame(ttk.Frame):
 
             self._fit_plot(self.flat_view, 2 * len(plots))
             self.flat_fig.clear()
+            self._imp_axes["flat"] = None
             axes = self.flat_fig.subplots(2 * len(plots), 1, sharex=True)
             if len(plots) == 1:
                 axes = [axes[0], axes[1]]
 
-            epsilon = 1e-15
-            for k, (title, num, den) in enumerate(plots):
-                den_safe = np.where(den == 0, epsilon, den)
-                ratio = num / den_safe
+            for k, (title, _unit, num, den) in enumerate(plots):
+                ratio = self._ratio(num, den)
                 mag = np.abs(ratio)
                 phase = np.angle(ratio, deg=True)
 
@@ -1053,6 +1383,9 @@ class HFModelFrame(ttk.Frame):
                 ax_phase.set_ylabel("Phase (deg)")
                 ax_phase.grid(True, which="both", ls="--")
 
+            if self.show_impedance.get():  # always the first metric plotted
+                self._imp_axes["flat"] = axes[0]
+                self._draw_measured("flat")
             axes[-1].set_xlabel("Frequency (Hz)")
             self.flat_fig.tight_layout()
             self.flat_canvas.draw()
@@ -1185,14 +1518,21 @@ class HFModelFrame(ttk.Frame):
             "solution can drive it just as an all-sources one can."
         )).grid(row=2, column=0, columnspan=3, sticky="w", padx=4, pady=(0, 2))
 
+        also = ttk.Frame(controls)
+        also.pack(fill="x", pady=(2, 0))
+        also.columnconfigure(0, weight=1)
+        ttk.Label(also, text="Winding terminal voltages (top plot)").grid(row=0, column=0, sticky="w")
+        self._export_button(also, lambda: self._tl_export_json("terminals")).grid(row=0, column=1, padx=6, pady=1)
         self.tl_show_iload = tk.BooleanVar(value=False)
-        ttk.Checkbutton(controls, variable=self.tl_show_iload,
+        ttk.Checkbutton(also, variable=self.tl_show_iload,
                         text="Also plot the load current",
-                        command=self._replot_time_load).pack(anchor="w", pady=(2, 0))
+                        command=self._replot_time_load).grid(row=1, column=0, sticky="w")
+        self._export_button(also, lambda: self._tl_export_json("load_current")).grid(row=1, column=1, padx=6, pady=1)
         self.tl_show_spec = tk.BooleanVar(value=False)
-        ttk.Checkbutton(controls, variable=self.tl_show_spec,
-                        text="Also plot the frequency spectrum (primary / secondary)",
-                        command=self._replot_time_load).pack(anchor="w", pady=(2, 0))
+        ttk.Checkbutton(also, variable=self.tl_show_spec,
+                        text="Also plot the frequency spectrum",
+                        command=self._replot_time_load).grid(row=2, column=0, sticky="w")
+        self._export_button(also, lambda: self._tl_export_json("spectrum")).grid(row=2, column=1, padx=6, pady=1)
 
         self.tl_pairs = []
         vp = ttk.LabelFrame(controls, text="Turn-to-turn voltages (pick 2 turns per trace)")
@@ -1211,7 +1551,10 @@ class HFModelFrame(ttk.Frame):
         self.tl_pair_list = tk.Listbox(vp, height=5, width=26)
         self.tl_pair_list.grid(row=1, column=0, columnspan=4, sticky="we", padx=4, pady=2)
         ttk.Button(vp, text="Remove selected", command=self._tl_remove_pair
-                   ).grid(row=2, column=0, columnspan=4, pady=2)
+                   ).grid(row=2, column=0, columnspan=3, pady=2)
+        self._export_button(vp, lambda: self._export_pairs(
+            self.tl_result, self.tl_pair_list, self.tl_pairs, self._tl_vg_ref(), "time_load",
+            self.tl_status)).grid(row=2, column=3, padx=6, pady=2)
 
         cur = ttk.LabelFrame(controls, text="Branch currents (ctrl/shift-click multiple)")
         cur.pack(fill="both", pady=4, expand=True)
@@ -1221,6 +1564,9 @@ class HFModelFrame(ttk.Frame):
             self.tl_current_list.insert("end", lab)
         self.tl_current_list.pack(fill="both", expand=True, padx=4, pady=2)
         self.tl_current_list.bind("<<ListboxSelect>>", lambda e: self._replot_time_load())
+        self._export_button(cur, lambda: self._export_currents(
+            self.tl_result, self.tl_current_list, "time_load", self.tl_status)
+            ).pack(anchor="w", padx=4, pady=2)
 
         ttk.Button(controls, text="Run & Plot", command=self._run_time_load).pack(fill="x", pady=8)
         self.tl_status = ttk.Label(controls, justify="left", wraplength=310, foreground="#444")
@@ -1273,6 +1619,9 @@ class HFModelFrame(ttk.Frame):
                 "vg_freq": np.hstack(vg_f),
                 "A": A, "T": T, "tr": tr, "nh": nh,
                 "hv1": hv1, "hv2": hv2, "driven": driven, "case": case,
+                "inputs": self._run_inputs(),
+                "settings": self._load_settings(driven, case, A, T, nh, hv1, hv2, self.tl_rl,
+                                                self.tl_ll, self.tl_cl, rise_time_s=tr),
             }
             self._replot_time_load()
         except Exception as exc:
@@ -1311,7 +1660,7 @@ class HFModelFrame(ttk.Frame):
         vg_time = res["vg_time"]
         # Floating load: the last turn sits at its solved terminal potential.
         # Grounded load: the last turn is the 0V reference.
-        vg_ref = vg_time if case == "A" else None
+        vg_ref = self._tl_vg_ref()
 
         sel = list(self.tl_current_list.curselection())
         show_spec = self.tl_show_spec.get() and "vg_freq" in res
@@ -1403,6 +1752,50 @@ class HFModelFrame(ttk.Frame):
                  f"Load voltage peak {np.max(np.abs(res['vout_t'])):.4g} V, "
                  f"current peak {np.max(np.abs(res['iload_t'])):.4g} A.")
 
+    def _tl_vg_ref(self):
+        """Terminal voltages to read the last turn from: the solved ones when
+        the load is floating, None (0V reference) when it is grounded."""
+        res = self.tl_result
+        return res["vg_time"] if res is not None and res["case"] == "A" else None
+
+    @staticmethod
+    def _load_settings(driven, case, A, T, nh, hv1, hv2, rl, ll, cl, **extra):
+        return {"model": "with load", "source_on": driven,
+                "load": "A: floating" if case == "A" else "B: last turn grounded",
+                "R_load_ohm": rl.get(), "L_load_H": ll.get(), "C_load_F": cl.get(),
+                "amplitude_V": A, "period_s": T, "num_harmonics": nh,
+                "terminal_weights": [hv1, hv2], **extra}
+
+    def _tl_export_json(self, what):
+        res = self.tl_result
+        if res is None:
+            return self._not_solved()
+        try:
+            if what == "load_current":
+                return self._export_traces(res, "time_load_current", "Load current", "A",
+                                           {"I(load)": res["iload_t"]}, self.tl_status)
+            if what == "terminals":
+                traces = {label: trace for label, _c, _ls, trace in self._winding_traces(
+                    res["vg_time"], res["driven"], res["case"])}
+                return self._export_traces(res, "time_load_terminal_voltages",
+                                           "Winding terminal voltages", "V", traces, self.tl_status)
+            k1 = int(np.argmin(res["freqs"]))
+            spectra = {}
+            for label, _c, _ls, trace in self._winding_traces(
+                    res["vg_freq"], res["driven"], res["case"]):
+                amp = np.abs(trace)
+                spectra[label] = {
+                    "amplitude": self._json_list(amp),
+                    "phase_deg": self._json_list(np.angle(trace, deg=True)),
+                    "normalised_to_fundamental": (self._json_list(amp / amp[k1])
+                                                  if amp[k1] else None)}
+            self._save_json("time_load_spectrum", {
+                "quantity": "Frequency spectrum of the winding terminal voltages", "unit": "V",
+                "frequency_Hz": self._json_list(res["freqs"]), "spectra": spectra,
+                "settings": res["settings"], "inputs": res["inputs"]}, self.tl_status)
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+
     def _tl_export_from_last_run(self):
         """Writes the per-ring voltage snapshot from the cached loaded solve,
         into the same hf_voltages.json the all-sources tab writes -- the FEMM
@@ -1443,16 +1836,19 @@ class HFModelFrame(ttk.Frame):
         # the two tabs can be read side by side.
         self.fl_show_imp = tk.BooleanVar(value=True)
         ttk.Checkbutton(m, text="Impedance (applied source / I(turn))", variable=self.fl_show_imp
-                        ).grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 0))
+                        ).grid(row=2, column=0, columnspan=4, sticky="w", pady=(4, 0))
         self.fl_imp_turn = tk.StringVar(value=self.turn_choices[0])
         ttk.Label(m, text="turn:").grid(row=3, column=0, sticky="e")
         self.fl_imp_combo = ttk.Combobox(m, textvariable=self.fl_imp_turn,
                                          values=self.turn_choices, width=8, state="readonly")
         self.fl_imp_combo.grid(row=3, column=1, sticky="w", pady=2)
+        self._export_button(m, lambda: self._export_metric(
+            self.fl_result, lambda: self._fl_metric("impedance"), self.fl_status)
+            ).grid(row=3, column=3, sticky="e", padx=4, pady=2)
 
         self.fl_show_ratio = tk.BooleanVar(value=True)
         ttk.Checkbutton(m, text="Transformation ratio  V(A)/V(B)", variable=self.fl_show_ratio
-                        ).grid(row=4, column=0, columnspan=3, sticky="w", pady=(8, 0))
+                        ).grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
         self.fl_ratio_a = tk.StringVar(value=self.turn_choices[0])
         self.fl_ratio_b = tk.StringVar(value=first_secondary)
         self.fl_ratio_a_combo = ttk.Combobox(m, textvariable=self.fl_ratio_a,
@@ -1462,10 +1858,13 @@ class HFModelFrame(ttk.Frame):
         self.fl_ratio_b_combo = ttk.Combobox(m, textvariable=self.fl_ratio_b,
                                              values=self.turn_choices, width=8, state="readonly")
         self.fl_ratio_b_combo.grid(row=5, column=2, padx=2, pady=2)
+        self._export_button(m, lambda: self._export_metric(
+            self.fl_result, lambda: self._fl_metric("ratio"), self.fl_status)
+            ).grid(row=5, column=3, sticky="e", padx=4, pady=2)
 
         self.fl_show_amp = tk.BooleanVar(value=True)
         ttk.Checkbutton(m, text="Amplification factor  (V(A)-V(B))/applied source", variable=self.fl_show_amp
-                        ).grid(row=6, column=0, columnspan=3, sticky="w", pady=(8, 0))
+                        ).grid(row=6, column=0, columnspan=4, sticky="w", pady=(8, 0))
         self.fl_amp_a = tk.StringVar(value=first_secondary)
         self.fl_amp_b = tk.StringVar(value=second_secondary)
         self.fl_amp_a_combo = ttk.Combobox(m, textvariable=self.fl_amp_a,
@@ -1475,12 +1874,49 @@ class HFModelFrame(ttk.Frame):
         self.fl_amp_b_combo = ttk.Combobox(m, textvariable=self.fl_amp_b,
                                            values=self.turn_choices, width=8, state="readonly")
         self.fl_amp_b_combo.grid(row=7, column=2, padx=2, pady=2)
+        self._export_button(m, lambda: self._export_metric(
+            self.fl_result, lambda: self._fl_metric("amplification"), self.fl_status)
+            ).grid(row=7, column=3, sticky="e", padx=4, pady=2)
 
+        self._measured_box(controls)
         ttk.Button(controls, text="Run & Plot", command=self._run_flat_load).pack(fill="x", pady=8)
         self.fl_status = ttk.Label(controls, justify="left", wraplength=310, foreground="#444")
         self.fl_status.pack(anchor="w", pady=(0, 6))
 
         self.fl_fig, self.fl_canvas, self.fl_view = self._make_scrollable_plot(self.flat_load_tab)
+
+    def _fl_metric(self, kind):
+        """_flat_metric() for the loaded model."""
+        res = self.fl_result
+        # The APPLIED source, on whichever winding is driven: the voltage
+        # across its two terminals. Taking it from the driven side (rather
+        # than always from Secondary1, as the all-sources tab does) is what
+        # keeps the impedance below an input impedance -- dividing by a
+        # current on the driven side by a voltage that is itself an
+        # unknown on the loaded side would not be one.
+        top, vref_name = (0, "Vsrc,Prim") if res["driven"] == "primary" else (2, "Vsrc,Sec")
+        vref = res["vg_arr"][:, top, 0] - res["vg_arr"][:, top + 1, 0]
+        # Same rule as the time tab: real last-turn potential when floating,
+        # 0V reference when grounded.
+        vg_ref = res["vg_freq"] if res["case"] == "A" else None
+        volt = lambda label: self._turn_phasors(res["v_freq"], vg_ref, *parse_turn_label(label))
+        if kind == "impedance":
+            turn = self.fl_imp_turn.get()
+            cidx = swf.turn_current_index(*parse_turn_label(turn), self.N1, self.N2)
+            return (f"flat_load_impedance_{turn}",
+                    f"Impedance seen at {turn}  ({vref_name} / I)", "ohm",
+                    vref, res["i_arr"][:, cidx, 0])
+        if kind == "ratio":
+            # Voltage ratio, not current ratio: with one winding loaded the
+            # turns ratio shows up in the node VOLTAGES, while the currents
+            # are set by the load as much as by the winding.
+            a, b = self.fl_ratio_a.get(), self.fl_ratio_b.get()
+            return (f"flat_load_ratio_{a}_{b}", f"Transformation ratio  V({a}) / V({b})", "",
+                    volt(a), volt(b))
+        a, b = self.fl_amp_a.get(), self.fl_amp_b.get()
+        return (f"flat_load_amplification_{a}_{b}",
+                f"Amplification factor  (V({a})-V({b})) / {vref_name}", "",
+                volt(a) - volt(b), vref)
 
     def _run_flat_load(self):
         try:
@@ -1493,61 +1929,29 @@ class HFModelFrame(ttk.Frame):
                 freqs, amps, hv1, hv2, self.fl_driven.get(), self.fl_case.get(),
                 self.fl_rl.get(), self.fl_ll.get(), self.fl_cl.get())
 
-            # Same rule as the time tab: real last-turn potential when floating,
-            # 0V reference when grounded.
-            vg_ref = vg_f if self.fl_case.get() == "A" else None
-            vg_arr = np.array(vg_f)
-            i_arr = np.array(i_f)
-            # The APPLIED source, on whichever winding is driven: the voltage
-            # across its two terminals. Taking it from the driven side (rather
-            # than always from Secondary1, as the all-sources tab does) is what
-            # keeps the impedance below an input impedance -- dividing by a
-            # current on the driven side by a voltage that is itself an
-            # unknown on the loaded side would not be one.
-            driven = self.fl_driven.get()
-            if driven == "primary":
-                vref = vg_arr[:, 0, 0] - vg_arr[:, 1, 0]
-                vref_name = "Vsrc,Prim"
-            else:
-                vref = vg_arr[:, 2, 0] - vg_arr[:, 3, 0]
-                vref_name = "Vsrc,Sec"
+            driven, case = self.fl_driven.get(), self.fl_case.get()
+            self.fl_result = {
+                "freqs": np.asarray(freqs), "v_freq": v_f, "vg_freq": vg_f,
+                "i_arr": np.array(i_f), "vg_arr": np.array(vg_f),
+                "driven": driven, "case": case, "inputs": self._run_inputs(),
+                "settings": self._load_settings(driven, case, A, T, nh, hv1, hv2, self.fl_rl,
+                                                self.fl_ll, self.fl_cl)}
 
-            plots = []
-            if self.fl_show_imp.get():
-                w, tn = parse_turn_label(self.fl_imp_turn.get())
-                cidx = swf.turn_current_index(w, tn, self.N1, self.N2)
-                plots.append((f"Impedance seen at {self.fl_imp_turn.get()}  "
-                              f"({vref_name} / I)", vref, i_arr[:, cidx, 0]))
-            if self.fl_show_ratio.get():
-                # Voltage ratio, not current ratio: with one winding loaded the
-                # turns ratio shows up in the node VOLTAGES, while the currents
-                # are set by the load as much as by the winding.
-                wa, ta = parse_turn_label(self.fl_ratio_a.get())
-                wb, tb = parse_turn_label(self.fl_ratio_b.get())
-                plots.append((f"Transformation ratio  V({self.fl_ratio_a.get()}) / "
-                              f"V({self.fl_ratio_b.get()})",
-                              self._turn_phasors(v_f, vg_ref, wa, ta),
-                              self._turn_phasors(v_f, vg_ref, wb, tb)))
-            if self.fl_show_amp.get():
-                wa, ta = parse_turn_label(self.fl_amp_a.get())
-                wb, tb = parse_turn_label(self.fl_amp_b.get())
-                va = self._turn_phasors(v_f, vg_ref, wa, ta)
-                vb = self._turn_phasors(v_f, vg_ref, wb, tb)
-                plots.append((f"Amplification factor  (V({self.fl_amp_a.get()})-"
-                              f"V({self.fl_amp_b.get()})) / {vref_name}", va - vb, vref))
+            plots = [self._fl_metric(kind)[1:] for kind, shown in (
+                ("impedance", self.fl_show_imp), ("ratio", self.fl_show_ratio),
+                ("amplification", self.fl_show_amp)) if shown.get()]
             if not plots:
                 messagebox.showinfo("Nothing to plot", "Check at least one metric.")
                 return
 
             self._fit_plot(self.fl_view, 2 * len(plots))
             self.fl_fig.clear()
+            self._imp_axes["fl"] = None
             axes = self.fl_fig.subplots(2 * len(plots), 1, sharex=True)
             if len(plots) == 1:
                 axes = [axes[0], axes[1]]
-            eps = 1e-15
-            for k, (title, num, den) in enumerate(plots):
-                num = np.asarray(num); den = np.asarray(den)
-                ratio = num / np.where(den == 0, eps, den)
+            for k, (title, _unit, num, den) in enumerate(plots):
+                ratio = self._ratio(num, den)
                 axes[2 * k].loglog(freqs, np.abs(ratio), color="blue", linewidth=1.5)
                 axes[2 * k].set_title(title, fontsize=9)
                 axes[2 * k].set_ylabel("Magnitude")
@@ -1556,6 +1960,9 @@ class HFModelFrame(ttk.Frame):
                 axes[2 * k + 1].set_ylabel("Phase (deg)")
                 axes[2 * k + 1].grid(True, which="both", ls="--")
 
+            if self.fl_show_imp.get():  # always the first metric plotted
+                self._imp_axes["fl"] = axes[0]
+                self._draw_measured("fl")
             axes[-1].set_xlabel("Frequency (Hz)")
             self.fl_fig.tight_layout()
             self.fl_canvas.draw()

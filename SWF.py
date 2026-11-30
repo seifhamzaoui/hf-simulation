@@ -267,14 +267,27 @@ def load_ratio_matrices(r_ratio_path=DEFAULT_R_RATIO_PATH):
     return Resistance_ratio
 
 
-load_ratio_matrices()
+try:
+    load_ratio_matrices()
+except FileNotFoundError:
+    # No R_ratio file at the default place (e.g. a project without one yet):
+    # importing must not fail -- the HF screen loads the file it is given
+    # before every solve, and the Fr/Gr option needs none.
+    Resistance_ratio = None
+
+
+# Dielectric loss factor  tan(delta) = TAN_DELTA_0 + TAN_DELTA_SLOPE * f.
+# Both are 0 (lossless dielectric). Values used before:
+#   TAN_DELTA_0 = 0.005,  TAN_DELTA_SLOPE = (0.060 - 0.045) / (2e6 - 1e6)
+TAN_DELTA_0 = 0.0
+TAN_DELTA_SLOPE = 0.0  # 1/Hz
 
 
 def dielectric_loss_factor(freq):
     """Frequency-dependent dielectric loss factor, linear in f. The ONE
-    definition of it: solve_system_spectrum() and the loaded-model sweep in
-    HF_model_ui.py both take it from here."""
-    return 0.005 + (0.060 - 0.045) / (2e6 - 1e6) * freq
+    definition of it: solve_system_spectrum() and solve_loaded_spectrum() both
+    take it from here."""
+    return TAN_DELTA_0 + TAN_DELTA_SLOPE * freq
 
 
 def dielectric_conductances(freq, C_K, C_H):

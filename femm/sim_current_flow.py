@@ -1176,17 +1176,20 @@ def solve_and_show(conductor_names, layers=(), plot="J", show_plot=True, floatin
         x, y = layer["label"]
         try:
             femm.co_selectblock(x, y)
-            power = femm.co_blockintegral(0)  # real power (W)
+            power = complex(femm.co_blockintegral(0)).real     # real power (W)
+            volume = complex(femm.co_blockintegral(5)).real    # block volume (m^3)
             femm.co_clearblock()
             v = femm.co_getv(x, y)
-            layer["power_W"], layer["V"] = power, v
-            print(f"  {layer['name']:<26} V(label) = {_fmt(v, 'V')}   "
-                  f"dissipated power = {_fmt(power, 'W')}")
+            layer["power_W"], layer["volume_m3"], layer["V"] = power, volume, v
+            print(f"  {layer['name']:<26} V(label) = {_fmt(v, 'V')}")
         except Exception as exc:  # noqa: BLE001
             print(f"  [warn] could not evaluate {layer['name']}: {exc}")
 
     if show_plot:
+        # Bounds 0, 0 would colour nothing: the first call picks the quantity, the
+        # second (legend -1) keeps it and lets FEMM choose the bounds.
         femm.co_showdensityplot(1, 0, PLOT_TYPES.get(plot, 3), 0, 0)
+        femm.co_showdensityplot(-1, 0, PLOT_TYPES.get(plot, 3), 0, 0)
         femm.co_zoomnatural()
         print(f"FEMM is showing the |{plot}| density plot -- leave the window open to inspect it.")
 
@@ -1202,10 +1205,47 @@ def solve_and_show(conductor_names, layers=(), plot="J", show_plot=True, floatin
     return results
 
 
+def print_losses(layers, depth_mm, paths=None):
+    """Losses of every shield layer and their mean density in mW/cm3 (losses /
+    volume of the layer; 1 mW/cm3 = 1000 W/m3). Top view (paths = layer_path_voltages()): also the losses
+    per metre of winding height, and the highest local density met along the
+    layer's mid-line."""
+    rows = [l for l in layers if "power_W" in l]
+    if not rows:
+        return
+    print(f"\nShield losses (depth {depth_mm:g} mm):")
+    print(f"  {'layer':<26} {'losses (W)':>12} "
+          + (f"{'W per m height':>15} " if paths else "")
+          + f"{'volume (mm3)':>13} {'density (mW/cm3)':>17}"
+          + (f" {'max density (mW/cm3)':>21}" if paths else ""))
+    for l in rows:
+        # W/m3 -> mW/cm3
+        density = 1e-3 * l["power_W"] / l["volume_m3"] if l["volume_m3"] > 0 else float("nan")
+        p = (paths or {}).get(l["name"])
+        print(f"  {l['name']:<26} {l['power_W']:>12.4g} "
+              + (f"{l['power_W'] / (depth_mm * 1e-3):>15.4g} " if paths else "")
+              + f"{l['volume_m3'] * 1e9:>13.4g} {density:>17.4g}"
+              + (f" {1e-3 * p['p'].max():>21.4g}" if p else ""))
+    total = sum(l["power_W"] for l in rows)
+    print(f"  {'total':<26} {total:>12.4g}" + (f" {total / (depth_mm * 1e-3):>15.4g}" if paths else ""))
+    if paths:
+        print("  max density: along the layer's mid-line -- next to a point contact it depends on the mesh.")
+
+
 # ----------------------------------------------------------------------
 # Top view: potential along each shield layer
 # ----------------------------------------------------------------------
 SERIES_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+
+
+def layer_midline(layer):
+    """Top view: a shield layer's MID-LINE (the loop half-way through its
+    thickness) as an open list of vertices, from the point where its voltage
+    is applied (the first contact angle) and counter-clockwise."""
+    fam, (u0, u1) = layer["family"], layer["radii"]
+    poly, start = _with_contact(fam.loop(0.5 * (u0 + u1)), fam.centre,
+                                math.radians(layer.get("contact_angle", 90.0)))
+    return np.roll(poly, -int(np.argmin(np.linalg.norm(poly - start, axis=1))), axis=0)
 
 
 def layer_path_voltages(layers, n=360):
@@ -1213,18 +1253,18 @@ def layer_path_voltages(layers, n=360):
     MID-LINE (the loop half-way through its thickness), n points evenly
     spaced in length, starting at the first contact angle and going round
     counter-clockwise (from +x towards +z). Returns {layer name: {"s": mm
-    from the start, "V": complex volts, "L": loop length, "contacts_s":
-    positions of the contacts along the path, "voltage": imposed V or None}}."""
+    from the start, "V": complex volts, "p": local loss density (W/m^3),
+    "L": loop length, "contacts_s": positions of the contacts along the path,
+    "voltage": imposed V or None}}."""
     out = {}
+    ac = complex(femm.co_getprobleminfo()[1]).real > 0
     for layer in layers:
         fam = layer.get("family")
         if fam is None:
             continue
-        u0, u1 = layer["radii"]
         c = fam.centre
         ang0 = math.radians(layer.get("contact_angle", 90.0))
-        poly, start = _with_contact(fam.loop(0.5 * (u0 + u1)), c, ang0)
-        poly = np.roll(poly, -int(np.argmin(np.linalg.norm(poly - start, axis=1))), axis=0)
+        poly = layer_midline(layer)
         closed = np.vstack([poly, poly[:1]])
         seg = np.linalg.norm(np.diff(closed, axis=0), axis=1)
         cum = np.concatenate([[0.0], np.cumsum(seg)])
@@ -1236,15 +1276,188 @@ def layer_path_voltages(layers, n=360):
             return closed[i] + t * (closed[i + 1] - closed[i])
 
         s_pts = np.linspace(0.0, L, n, endpoint=False)
-        V = np.array([complex(femm.co_getv(*map(float, at(sv)))) for sv in s_pts])
+        # co_getpointvalues: V, Jx, Jy, Kx, Ky, Ex, Ey, ...
+        pv = [femm.co_getpointvalues(*map(float, at(sv))) for sv in s_pts]
+        V = np.array([complex(q[0]) for q in pv])
+        # FEMM's AC quantities are peak values, hence the 1/2 (its own block
+        # integral of the losses is 1/2 sigma |E|^2 too).
+        p = (0.5 if ac else 1.0) * layer["sigma"] * np.array(
+            [abs(complex(q[5])) ** 2 + abs(complex(q[6])) ** 2 for q in pv])
         contacts_s = []
         for m in range(layer.get("contacts", 0)):
             th = ang0 + 2.0 * math.pi * m / layer["contacts"]
             pt, i, _ = _ray_hit(poly, c, th)
             contacts_s.append(float(cum[i] + np.linalg.norm(np.asarray(pt) - closed[i])))
-        out[layer["name"]] = {"s": s_pts, "V": V, "L": L, "contacts_s": contacts_s,
+        out[layer["name"]] = {"s": s_pts, "V": V, "p": p, "L": L, "contacts_s": contacts_s,
                               "voltage": layer.get("voltage")}
     return out
+
+
+def flat_limits(y):
+    """y-axis limits for a curve that is constant to the solver's accuracy
+    (e.g. a floating layer), so its rounding noise is not blown up to full
+    height; None for a real curve."""
+    top = float(np.max(np.abs(y)))
+    if top > 0 and float(np.ptp(y)) < 1e-6 * top:
+        mid = float(np.mean(y))
+        return mid - 1e-3 * top, mid + 1e-3 * top
+    return None
+
+
+def _femm_children():
+    """Window handles of the document windows inside every open FEMM (Windows)."""
+    import ctypes
+    from ctypes import wintypes
+    user = ctypes.windll.user32
+    user.GetParent.restype = wintypes.HWND
+    proc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def text(get, h):
+        buf = ctypes.create_unicode_buffer(256)
+        get(wintypes.HWND(h), buf, 256)
+        return buf.value
+
+    tops, kids = [], set()
+
+    def on_top(h, _):
+        if text(user.GetWindowTextW, h).startswith("femm") and \
+                text(user.GetClassNameW, h).startswith("Afx"):
+            tops.append(h)
+        return True
+
+    def on_child(h, _):
+        if text(user.GetClassNameW, user.GetParent(wintypes.HWND(h))) == "MDIClient":
+            kids.add(h)
+        return True
+
+    user.EnumWindows(proc(on_top), 0)
+    for top in tops:
+        user.EnumChildWindows(wintypes.HWND(top), proc(on_child), 0)
+    return kids
+
+
+def _name_plots(titles):
+    """Tiles FEMM's windows and keeps each plot named after its shield: FEMM
+    has no title for a plot ("Untitled") and restores that when the window is
+    clicked, so the names are put back while this script waits."""
+    import ctypes
+    import threading
+    import time
+    from ctypes import wintypes
+    user = ctypes.windll.user32
+    user.GetParent.restype = wintypes.HWND
+
+    def put():
+        for h, title in titles.items():
+            buf = ctypes.create_unicode_buffer(256)
+            user.GetWindowTextW(wintypes.HWND(h), buf, 256)
+            if buf.value != title:
+                user.SetWindowTextW(wintypes.HWND(h), title)
+
+    def keep():
+        while any(user.IsWindow(wintypes.HWND(h)) for h in titles):
+            put()
+            time.sleep(0.5)
+
+    WM_MDITILE = 0x0226
+    user.SendMessageW(user.GetParent(wintypes.HWND(next(iter(titles)))), WM_MDITILE, 0, 0)
+    put()
+    threading.Thread(target=keep, daemon=True).start()
+
+
+def _clipboard_holder():
+    """Name of the program that has the Windows clipboard open, or ""."""
+    import ctypes
+    from ctypes import wintypes
+    try:
+        user, kernel = ctypes.windll.user32, ctypes.windll.kernel32
+        user.GetOpenClipboardWindow.restype = wintypes.HWND
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        hwnd = user.GetOpenClipboardWindow()
+        if not hwnd:
+            return ""
+        pid = wintypes.DWORD()
+        user.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(pid))
+        proc = kernel.OpenProcess(0x1000, False, pid.value)  # QUERY_LIMITED_INFORMATION
+        if not proc:
+            return f"process {pid.value}"
+        try:
+            buf, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+            ok = kernel.QueryFullProcessImageNameW(wintypes.HANDLE(proc), 0, buf, ctypes.byref(size))
+            return os.path.basename(buf.value) if ok else f"process {pid.value}"
+        finally:
+            kernel.CloseHandle(wintypes.HANDLE(proc))
+    except (AttributeError, OSError):
+        return ""
+
+
+def _close_femm_children(handles):
+    """Closes document windows inside FEMM."""
+    import ctypes
+    from ctypes import wintypes
+    for h in handles:
+        ctypes.windll.user32.SendMessageW(wintypes.HWND(h), 0x0010, 0, 0)  # WM_CLOSE
+
+
+def _make_plot(quantity, points):
+    """co_makeplot in FEMM's plot window, tried again until it works.
+
+    FEMM passes the plot to its window through the Windows CLIPBOARD. When
+    another program has the clipboard open at that moment, co_makeplot raises
+    "Cannot access the Clipboard" (uncaught, it ended this script and FEMM
+    closed with it). A failed try may leave an empty plot window: it is closed
+    before the next one. Any other error is passed on. Returns the handles of
+    the new plot window(s)."""
+    import time
+    try:
+        before = _femm_children()
+    except (AttributeError, OSError):
+        before = None
+    tries, t0, next_report = 0, time.monotonic(), 0.0
+    while True:
+        tries += 1
+        try:
+            femm.co_makeplot(quantity, points)
+            break
+        except Exception as exc:  # noqa: BLE001 -- pyfemm raises bare Exceptions
+            if "clipboard" not in str(exc).lower():
+                raise
+        if before is not None:
+            _close_femm_children(_femm_children() - before)
+        waited = time.monotonic() - t0
+        if waited >= next_report:
+            who = _clipboard_holder()
+            print("  clipboard busy" + (f" (held by {who})" if who else "")
+                  + f" -- trying the plot again (try {tries + 1})", flush=True)
+            next_report = waited + 5.0
+        time.sleep(min(0.2 * tries, 1.0))
+    if tries > 1:
+        print(f"  plot made after {tries} tries")
+    return set() if before is None else _femm_children() - before
+
+
+def femm_shield_plots(layers, paths, points=721):
+    """Top view: V = f(displacement) of every shield in FEMM's own plotter,
+    one plot window per layer. The contour is the layer's mid-line, from the
+    point where its voltage is applied and all the way round, so FEMM's
+    "Length" axis is the displacement from that point."""
+    titles = {}
+    print("\nFEMM plots V = f(displacement from where the voltage is applied):")
+    for k, layer in enumerate(layers, 1):
+        poly = layer_midline(layer)
+        femm.co_clearcontour()
+        for x, y in np.vstack([poly, poly[:1]]):
+            femm.co_addcontour(float(x), float(y))
+        for h in _make_plot(0, points):   # 0 = V
+            titles[h] = f"{layer['name']}: V = f(displacement)"
+        d = paths[layer["name"]]
+        a = np.abs(d["V"])
+        print(f"  plot {k}: {layer['name']:<26} length {d['L']:.1f} mm, |V| = {a.min():.6g} .. "
+              f"{a.max():.6g} V, " + ("floating, starts at the contact angle" if d["voltage"] is None
+                                      else f"{d['voltage']:g} V applied at 0 mm"))
+    femm.co_clearcontour()
+    if titles:
+        _name_plots(titles)
 
 
 def plot_path_voltages(runs, png_path, title=""):
@@ -1272,6 +1485,10 @@ def plot_path_voltages(runs, png_path, title=""):
             y = np.abs(d["V"]) if complex_v else d["V"].real
             color = SERIES_COLORS[k % len(SERIES_COLORS)]
             ax.plot(np.append(d["s"], d["L"]), np.append(y, y[0]), color=color, lw=2, label=label)
+            lim = flat_limits(y)
+            if lim:
+                ax.set_ylim(*lim)
+                ax.ticklabel_format(axis="y", useOffset=False)
             if d["contacts_s"]:
                 yc = np.interp(d["contacts_s"], np.append(d["s"], d["L"]), np.append(y, y[0]))
                 ax.plot(d["contacts_s"], yc, "o", ms=8, color=color, mec="#fcfcfb", mew=2, zorder=3)
@@ -1288,8 +1505,8 @@ def plot_path_voltages(runs, png_path, title=""):
         ax.tick_params(colors=muted)
         if len(runs) > 1:
             ax.legend(frameon=False, fontsize=9, labelcolor=ink)
-    axes[-1, 0].set_xlabel("position along the layer from the first contact, counter-clockwise (mm)",
-                           color=muted)
+    axes[-1, 0].set_xlabel("displacement along the shield from where its voltage is applied, "
+                           "counter-clockwise (mm)", color=muted)
     if title:
         fig.suptitle(title, x=0.01, ha="left", fontsize=11, color=ink)
     fig.tight_layout()
@@ -1326,15 +1543,17 @@ def run_contact_comparison(counts, v_primary=1000.0, v_secondary=0.0, v_core=0.0
     potential along every shield layer sampled after each, all overlaid in
     one graph (PATH_PNG). FEMM is closed after each solve."""
     build_kwargs = dict(build_kwargs, view="top")
+    depth_mm = build_kwargs.get("depth_mm") or 1.0
     runs = []
     for n in counts:
         print(f"\n######## {n} contact(s) per layer")
         regions, conductor_names, layers = build_model(v_primary, v_secondary, v_core, hidden=hidden,
                                                        contacts=n, **build_kwargs)
         es.confirm_before_solve(f"{len(regions)} region(s), {n} contact(s) per fed layer")
-        femm.ci_analyze(0)
-        femm.ci_loadsolution()
+        solve_and_show(conductor_names, layers, show_plot=False,
+                       floating=build_kwargs.get("floating", ()))
         data = layer_path_voltages(layers, path_points)
+        print_losses(layers, depth_mm, data)
         for name, d in data.items():
             a = np.abs(d["V"])
             print(f"  {name:<26} |V| along the layer: {a.min():.4g} .. {a.max():.4g} V")
@@ -1347,8 +1566,10 @@ def run_contact_comparison(counts, v_primary=1000.0, v_secondary=0.0, v_core=0.0
 
 
 def run(v_primary=1000.0, v_secondary=0.0, v_core=0.0, plot="J", show_plot=True,
-        keep_open=True, hidden=False, wait=None, **build_kwargs):
-    """Same open/wait behaviour as sim_electrostatic.run()."""
+        keep_open=True, hidden=False, wait=None, shield_plots=True, **build_kwargs):
+    """Same open/wait behaviour as sim_electrostatic.run(). shield_plots: in
+    the top view, plot V = f(displacement) of every shield layer in FEMM
+    (needs FEMM's window: not with hidden or show_plot=False)."""
     if wait is None:
         wait = keep_open
     regions, conductor_names, layers = build_model(v_primary, v_secondary, v_core,
@@ -1357,13 +1578,15 @@ def run(v_primary=1000.0, v_secondary=0.0, v_core=0.0, plot="J", show_plot=True,
                             f"{len(layers)} shield layer(s)")
     results = solve_and_show(conductor_names, layers, plot=plot, show_plot=show_plot,
                              floating=build_kwargs.get("floating", ()))
-    if build_kwargs.get("view") == "top" and layers:
-        n = build_kwargs.get("contacts", 1)
-        png = plot_path_voltages([(f"{n} contact{'s' if n != 1 else ''}" if n else "whole layer",
-                                   layer_path_voltages(layers))], PATH_PNG,
-                                 "Potential along the shield layers, top view")
-        if png and show_plot:
-            _open_file(png)
+    top = build_kwargs.get("view") == "top"
+    depth_mm = build_kwargs.get("depth_mm") or (1.0 if top else config.col_depth)
+    if top and layers:
+        paths = layer_path_voltages(layers)
+        print_losses(layers, depth_mm, paths)
+        if shield_plots and show_plot and not hidden:
+            femm_shield_plots(layers, paths)
+    elif layers:
+        print_losses(layers, depth_mm)
 
     if not keep_open:
         femm.closefemm()
@@ -1428,6 +1651,8 @@ if __name__ == "__main__":
     ap.add_argument("--plot", choices=sorted(PLOT_TYPES), default="J",
                     help="density plot: V (potential), J (current density), E (field)")
     ap.add_argument("--no-plot", action="store_true")
+    ap.add_argument("--no-shield-plots", action="store_true",
+                    help="--view top: do not plot V = f(displacement) of the shields in FEMM")
     ap.add_argument("--close", action="store_true",
                     help="close FEMM as soon as the solve finishes, without waiting")
     ap.add_argument("--no-wait", action="store_true",
@@ -1529,4 +1754,4 @@ if __name__ == "__main__":
         wait=not args.no_wait, hidden=args.hidden, ring_voltages=ring_voltages,
         floating=floating, float_mode=args.float_mode, view=args.view, cut_y=args.cut_y,
         depth_mm=args.depth, circle_n=args.circle_points, contacts=args.contacts,
-        contact_angle=args.contact_angle)
+        contact_angle=args.contact_angle, shield_plots=not args.no_shield_plots)

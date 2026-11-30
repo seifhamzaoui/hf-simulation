@@ -1,29 +1,29 @@
 {
     "CORE": {
-        "col_width": 70,
-        "col_depth": 60,
+        "col_width": 65,
+        "col_depth": 70,
         "bobine_spacing": 10
     },
     "MANDREL": {
-        "mandrel_thickness": 20
+        "mandrel_thickness": 23
     },
     "SECONDARY CONDUCTOR": {
         "p_cond_width": 12.9,
         "p_cond_thickness": 6.9,
-        "p_cond_insul_thickness": 0.25,
+        "p_cond_insul_thickness": 0.3,
         "p_conduc_circular": false,
         "p_pas_de_bobinage": 0,
         "radius": 10,
-        "s_cond_width": 4.2,
-        "s_cond_thickness": 4.2,
-        "s_cond_insul_thickness": 0.25,
+        "s_cond_width": 3.9,
+        "s_cond_thickness": 6.9,
+        "s_cond_insul_thickness": 0.3,
         "s_conduc_circular": false,
         "s_pas_de_bobinage": 0.0,
         "primary_n_turns_total": 17,
         "primary_n_layers": 1,
         "primary_turns_per_layer": 17,
         "p_flyback": false,
-        "primary_2nd_column_reverse": true,
+        "primary_2nd_column_reverse": false,
         "secondary_n_turns_total": 43,
         "secondary_n_layers": 1,
         "secondary_turns_per_layer": 43,
@@ -32,12 +32,12 @@
         "scnd_column_consideration": false,
         "p_layer_insulation": 1,
         "s_layer_insulation": 1,
-        "prim_secondary_gap": 10
+        "prim_secondary_gap": 9
     },
     "DISTANCES": {
-        "gap_winding_yoke": 10,
-        "gap_isulation_yoke": 5,
-        "entrefer": 0.15,
+        "gap_winding_yoke": 18.5,
+        "gap_isulation_yoke": 25,
+        "entrefer": 0.5,
         "nombre_entrefer": 1,
         "DC_RESISTANCE_LITZ_AWARE": true,
         "LITZ_RATIO_SAMPLE_COUNT_PRIMARY": 1,
@@ -48,34 +48,41 @@
         "max_freq_kHz": 500,
         "number_of_point": 2
     },
+    "OPERATING POINT": {
+        "op_frequencies_Hz": [4000],
+        "op_V_primary": [869],
+        "op_V_secondary": [2200],
+        "op_I_primary": [200],
+        "op_I_secondary": [79.42]
+    },
     "MATERIALS": {
         "ringp": {
             "pattern": "ringp.*",
             "aedt": "copper",
             "ngsolve": {"sigma": 58000000.0, "eps_r": 1.0, "mu_r": 1.0},
-            "litz": {"strand_diameter_m": 0.0001, "n_strands": 5350, "fill_factor": 0.46}
+            "litz": {"strand_diameter_m": 0.0001, "n_strands": 5373, "fill_factor": 0.47}
         },
         "rings": {
             "pattern": "rings.*",
             "aedt": "copper",
             "ngsolve": {"sigma": 58000000.0, "eps_r": 1.0, "mu_r": 1.0},
-            "litz": {"strand_diameter_m": 0.0002, "n_strands": 445, "fill_factor": 0.79}
+            "litz": {"strand_diameter_m": 0.0001, "n_strands": 1790, "fill_factor": 0.52}
         },
         "Core": {
             "pattern": "Core",
             "aedt": "ferrite",
-            "ngsolve": {"sigma": 0.01, "eps_r": 1.0, "mu_r": 30000.0},
-            "ac": {"sigma_ac": 800000.0, "lamination_thickness_m": 2e-05, "mu_r": 30000.0, "fill_factor": 0.75}
+            "ngsolve": {"sigma": 0, "eps_r": 1.0, "mu_r": 30000.0},
+            "ac": {"sigma_ac": 800000.0, "lamination_thickness_m": 3.5e-05, "mu_r": 30000.0, "fill_factor": 0.75}
         },
         "pinsulator": {
             "pattern": "pinsulator.*",
             "aedt": "teflon_based",
-            "ngsolve": {"sigma": 0.0, "eps_r": 1.25, "mu_r": 1.0}
+            "ngsolve": {"sigma": 0.0, "eps_r": 3, "mu_r": 1.0}
         },
         "sinsulator": {
             "pattern": "sinsulator.*",
             "aedt": "teflon_based",
-            "ngsolve": {"sigma": 0.0, "eps_r": 1.25, "mu_r": 1.0}
+            "ngsolve": {"sigma": 0.0, "eps_r": 3, "mu_r": 1.0}
         },
         "p_layer insulator": {
             "pattern": "p_layer insulator",
@@ -90,7 +97,7 @@
         "primary_secondary_insulation": {
             "pattern": "primary_secondary_insulation[0-9]*",
             "aedt": "teflon_based",
-            "ngsolve": {"sigma": 0.0, "eps_r": 1.2, "mu_r": 1.0}
+            "ngsolve": {"sigma": 0.0, "eps_r": 1.5, "mu_r": 1.0}
         },
         "entrefer": {
             "pattern": "entrefer.*",

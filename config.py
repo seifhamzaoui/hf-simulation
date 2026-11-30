@@ -1,21 +1,22 @@
-"""Loads the settings -- the VALUES live in JSON files, none are stored here.
+"""The settings, as variables. Their VALUES come from JSON files:
 
     config.json                      the repo's own settings
     <project>/config/config.json     the selected project's (TMF_PROJECT_DIR)
 
-Every script keeps using `import config` / `from config import *`: each
-parameter of the JSON becomes a variable of this module. The JSON groups them
-by section (the boxes of the UI's Config Editor), which carry no meaning here;
-"MATERIALS" is the one section kept as a dictionary.
-
 A project's file is read AFTER the repo's and replaces its values, parameter
 by parameter (MATERIALS as a whole); a parameter it does not have keeps the
-repo's value. Only underscore names are used below so that
+repo's value. The JSON groups the parameters by section (the boxes of the UI's
+Config Editor), which carry no meaning here.
+
+To add a parameter: put it in config.json AND add its variable below.
+
+Every name that is not a parameter starts with an underscore, so that
 `from config import *` exports the parameters and nothing else.
 """
 
 import json as _json
 import os as _os
+import warnings as _warnings
 
 
 def _load(path):
@@ -34,14 +35,21 @@ def _load(path):
     return values
 
 
+class _Values(dict):
+    """The parameters read from the JSON files, with a clear error for one
+    that none of them has."""
+    def __missing__(self, name):
+        raise KeyError(f"parameter '{name}' is not in config.json")
+
+
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
-globals().update(_load(_os.path.join(_HERE, "config.json")))
+_json_values = _Values(_load(_os.path.join(_HERE, "config.json")))
 
 _project = _os.environ.get("TMF_PROJECT_DIR", "").strip()
 if _project:
     _path = _os.path.join(_project, "config", "config.json")
     if _os.path.isfile(_path):
-        globals().update(_load(_path))
+        _json_values.update(_load(_path))
     elif _os.path.isfile(_os.path.join(_project, "config", "config.py")):
         # Falling back to the repo's values here would silently simulate the
         # wrong transformer.
@@ -50,29 +58,64 @@ if _project:
             "its values must be moved to config.json.")
 
 
-# ======================================================================
-# What the parameters mean (JSON cannot hold comments)
-# ======================================================================
-# Lengths are in mm, frequencies (sim_frequencies) in Hz.
-#
-# col_width / col_depth     : column width (x) / stacking depth (z)
-# bobine_spacing            : distance between the windings of the two columns
-# p_cond_width, s_cond_width         : conductor size along the column axis (y)
-# p_cond_thickness, s_cond_thickness : radial size of the conductor
-# primary_2nd_column_reverse, secondary_2nd_column_reverse
-#                           : reverse that winding's turns on the 2nd column
-# scnd_column_consideration : take the winding of the 2nd column into account
-# entrefer                  : air gap per column
-#
-# DC_RESISTANCE_LITZ_AWARE:
+# Lengths are in mm, frequencies in Hz unless the name says otherwise.
+
+# ----- CORE -----
+col_width = _json_values["col_width"]  # column width (x)
+col_depth = _json_values["col_depth"]  # stacking depth (z)
+bobine_spacing = _json_values["bobine_spacing"]  # distance between the windings of the two columns
+
+# ----- MANDREL -----
+mandrel_thickness = _json_values["mandrel_thickness"]
+
+# ----- SECONDARY CONDUCTOR -----
+p_cond_width = _json_values["p_cond_width"]  # conductor size along the column axis (y)
+p_cond_thickness = _json_values["p_cond_thickness"]  # radial size of the conductor
+p_cond_insul_thickness = _json_values["p_cond_insul_thickness"]
+p_conduc_circular = _json_values["p_conduc_circular"]
+p_pas_de_bobinage = _json_values["p_pas_de_bobinage"]
+
+radius = _json_values["radius"]
+
+s_cond_width = _json_values["s_cond_width"]  # conductor size along the column axis (y)
+s_cond_thickness = _json_values["s_cond_thickness"]  # radial size of the conductor
+s_cond_insul_thickness = _json_values["s_cond_insul_thickness"]
+s_conduc_circular = _json_values["s_conduc_circular"]
+s_pas_de_bobinage = _json_values["s_pas_de_bobinage"]
+
+primary_n_turns_total = _json_values["primary_n_turns_total"]
+primary_n_layers = _json_values["primary_n_layers"]
+primary_turns_per_layer = _json_values["primary_turns_per_layer"]
+p_flyback = _json_values["p_flyback"]
+primary_2nd_column_reverse = _json_values["primary_2nd_column_reverse"]  # reverse the primary turns on the 2nd column
+
+secondary_n_turns_total = _json_values["secondary_n_turns_total"]
+secondary_n_layers = _json_values["secondary_n_layers"]
+secondary_turns_per_layer = _json_values["secondary_turns_per_layer"]
+s_flyback = _json_values["s_flyback"]
+secondary_2nd_column_reverse = _json_values["secondary_2nd_column_reverse"]  # reverse the secondary turns on the 2nd column
+
+scnd_column_consideration = _json_values["scnd_column_consideration"]  # take the winding of the 2nd column into account
+
+p_layer_insulation = _json_values["p_layer_insulation"]
+s_layer_insulation = _json_values["s_layer_insulation"]
+prim_secondary_gap = _json_values["prim_secondary_gap"]
+
+# ----- DISTANCES -----
+gap_winding_yoke = _json_values["gap_winding_yoke"]
+gap_isulation_yoke = _json_values["gap_isulation_yoke"]
+
+entrefer = _json_values["entrefer"]  # air gap per column
+nombre_entrefer = _json_values["nombre_entrefer"]
+
 # simulation_ngsolve.run_dc_resistance()'s litz_aware default -- False
 # (solid-copper, full geometric cross-section) is what was VALIDATED
 # against Q3D to <0.2% (see that function's docstring); set True to divide
 # by each winding's MATERIALS[...]["litz"]["fill_factor"] instead, matching
 # simulation_ngsolve_litz.py / simulation_ngsolve_litz_ratio.py's own
 # fill-factor-aware Rdc, at the cost of no longer matching that Q3D check.
-#
-# LITZ_RATIO_SAMPLE_COUNT_PRIMARY / _SECONDARY:
+DC_RESISTANCE_LITZ_AWARE = _json_values["DC_RESISTANCE_LITZ_AWARE"]
+
 # simulation_ngsolve_litz_ratio.run_ratio_sweep()'s representative-sample
 # size PER WINDING (how many turns near the middle of each winding stack
 # are actually meshed/solved to compute the AC/DC ratio -- see
@@ -91,8 +134,30 @@ if _project:
 # each can be tuned independently. Pass primary_count=/secondary_count=
 # to run_ratio_sweep() to override either for one call without editing
 # this file -- see that function's own docstring.
-#
-# MATERIALS:
+LITZ_RATIO_SAMPLE_COUNT_PRIMARY = _json_values["LITZ_RATIO_SAMPLE_COUNT_PRIMARY"]
+LITZ_RATIO_SAMPLE_COUNT_SECONDARY = _json_values["LITZ_RATIO_SAMPLE_COUNT_SECONDARY"]
+
+# Simulation parameters
+sim_frequencies = _json_values["sim_frequencies"]  # Hz
+sweep_active = _json_values["sweep_active"]
+min_freq_kHz = _json_values["min_freq_kHz"]
+max_freq_kHz = _json_values["max_freq_kHz"]
+number_of_point = _json_values["number_of_point"]
+
+# ----- OPERATING POINT -----
+# One entry per frequency, the first being the fundamental (0 = not set).
+# Voltages: in the fundamental entry, the AMPLITUDE of the square voltage
+# (+-V level); the other entries are kept but not used. Currents: RMS at each
+# frequency. Read through operating_point.py by the Thermal tab (losses, flux
+# density, magnetizing current, current density), the FEMM tabs and the HF
+# Model tab (amplitude and period).
+op_frequencies_Hz = _json_values["op_frequencies_Hz"]  # Hz, first = fundamental
+op_V_primary = _json_values["op_V_primary"]  # V, fundamental: square-wave amplitude
+op_V_secondary = _json_values["op_V_secondary"]  # V, fundamental: square-wave amplitude
+op_I_primary = _json_values["op_I_primary"]  # A rms, at each frequency
+op_I_secondary = _json_values["op_I_secondary"]  # A rms, at each frequency
+
+# ----- MATERIALS -----
 # Single source of truth for every material used across the geometry and
 # every simulation backend. Keyed by the solid name/prefix exactly as it
 # appears in the geometry array (transformer_geometry.py /
@@ -102,12 +167,13 @@ if _project:
 #               suffix for solids that carry a numeric index, e.g.
 #               ringp1..ringp17; exact name otherwise). None = background
 #               region, not an explicit solid.
-#   "aedt"    : material_name assigned on solids in Q3D / Maxwell 3D
-#               (simulation.py, simulation_Maxwell.py) -- must exist in
-#               AEDT's material library under that exact name.
+#   "aedt"    : material_name assigned on solids in Maxwell 3D
+#               (simulation_Maxwell.py) -- must exist in AEDT's material
+#               library under that exact name.
 #   "ngsolve" : numeric properties (sigma, eps_r, mu_r) used directly as
 #               coefficient-function values in simulation_ngsolve.py /
-#               simulation_ngsolve_cuda.py (no external library involved).
+#               simulation_ngsolve_cuda.py (no external library involved),
+#               and to create one material per part in simulation_Q3D.py.
 #
 # MATERIALS["ringp"] / ["rings"] "litz":
 # Litz-wire bundle parameters for simulation_ngsolve_litz.py's
@@ -182,3 +248,9 @@ if _project:
 # now exported as its own named body ("entrefer") in transformer_model_closed.step
 # instead of silently merging into the background air region, so its material
 # can be set/tuned independently of "air" if needed.
+MATERIALS = _json_values["MATERIALS"]
+
+# A parameter written only in the JSON would be ignored without a word.
+_unknown = sorted(set(_json_values) - set(globals()))
+if _unknown:
+    _warnings.warn("in config.json but without a variable in config.py: " + ", ".join(_unknown))

@@ -14,8 +14,8 @@
         "p_conduc_circular": false,
         "p_pas_de_bobinage": 0.25,
         "radius": 10,
-        "s_cond_width": 2.1,
-        "s_cond_thickness": 1.2,
+        "s_cond_width": 3.9,
+        "s_cond_thickness": 6.9,
         "s_cond_insul_thickness": 0.25,
         "s_conduc_circular": false,
         "s_pas_de_bobinage": 0.25,
@@ -25,8 +25,8 @@
         "p_flyback": false,
         "primary_2nd_column_reverse": false,
         "secondary_n_turns_total": 172,
-        "secondary_n_layers": 2,
-        "secondary_turns_per_layer": 86,
+        "secondary_n_layers": 4,
+        "secondary_turns_per_layer": 43,
         "s_flyback": false,
         "secondary_2nd_column_reverse": false,
         "scnd_column_consideration": false,
@@ -48,18 +48,25 @@
         "max_freq_kHz": 500,
         "number_of_point": 2
     },
+    "OPERATING POINT": {
+        "op_frequencies_Hz": [0],
+        "op_V_primary": [0],
+        "op_V_secondary": [0],
+        "op_I_primary": [0],
+        "op_I_secondary": [0]
+    },
     "MATERIALS": {
         "ringp": {
             "pattern": "ringp.*",
             "aedt": "copper",
             "ngsolve": {"sigma": 58000000.0, "eps_r": 1.0, "mu_r": 1.0},
-            "litz": {"strand_diameter_m": 0.0002, "n_strands": 5350, "fill_factor": 0.46}
+            "litz": {"strand_diameter_m": 0.0001, "n_strands": 5350, "fill_factor": 0.46}
         },
         "rings": {
             "pattern": "rings.*",
             "aedt": "copper",
             "ngsolve": {"sigma": 58000000.0, "eps_r": 1.0, "mu_r": 1.0},
-            "litz": {"strand_diameter_m": 0.0002, "n_strands": 44, "fill_factor": 0.46}
+            "litz": {"strand_diameter_m": 0.0002, "n_strands": 445, "fill_factor": 0.46}
         },
         "Core": {
             "pattern": "Core",

@@ -48,6 +48,13 @@
         "max_freq_kHz": 500,
         "number_of_point": 2
     },
+    "OPERATING POINT": {
+        "op_frequencies_Hz": [0],
+        "op_V_primary": [0],
+        "op_V_secondary": [0],
+        "op_I_primary": [0],
+        "op_I_secondary": [0]
+    },
     "MATERIALS": {
         "ringp": {
             "pattern": "ringp.*",
